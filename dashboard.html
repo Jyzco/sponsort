@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SponSort · Redirect Workspace</title>
+</head>
+<body>
+  <script src="assets/js/sponsort-store.js"></script>
+  <script>
+    (() => {
+      const user = window.SponsortStore?.getCurrentUser();
+      if (!user) {
+        window.location.replace('login.html');
+        return;
+      }
+      window.location.replace(SponsortStore.workspaceUrl(user.role));
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#081F5C">
+<title>SponSort — Platform Sponsorship Terpadu Indonesia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Lato:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ===== SPONSORT DESIGN SYSTEM v1.0 — Cosmic Blue tokens ===== */
+:root{
+  --planetary:#334EAC; --universe:#7096D1; --galaxy:#081F5C;
+  --venus:#BAD6EB; --sky:#D0E3FF; --meteor:#F7F2EB; --milky:#FFF9F0; --white:#FFFFFF;
+  --text-primary:#081F5C; --text-secondary:#55637E; --text-tertiary:#66748C;
+  --border-subtle:#E7E0D2; --border-strong:#D3C9B7;
+  --success:#2E7D5B; --warning:#A87518; --danger:#B0453F;
+  --r-card:16px; --r-control:10px; --r-chip:999px;
+  --sh-sm:0 1px 2px rgba(8,31,92,.06);
+  --sh-md:0 6px 16px rgba(8,31,92,.08);
+  --sh-lg:0 18px 48px rgba(8,31,92,.12);
+  --gutter:clamp(20px,5vw,80px);
+  --ease:cubic-bezier(.22,.9,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Lato',sans-serif;font-size:16px;line-height:1.6;color:var(--text-primary);background:var(--milky);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.display{font-family:'Outfit',sans-serif;font-weight:500;color:var(--galaxy);text-wrap:pretty}
+img{max-width:100%;display:block}
+a{color:var(--planetary);text-decoration:none}
+a:hover{text-decoration:underline}
+.container{max-width:1280px;margin:0 auto;padding-left:var(--gutter);padding-right:var(--gutter)}
+.overline{font-family:'Lato',sans-serif;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--planetary)}
+.mono{font-family:'JetBrains Mono',monospace}
+:focus-visible{outline:2px solid var(--planetary);outline-offset:2px;border-radius:4px}
+
+/* ===== Buttons (DS: primary/secondary/ghost, radius 10, h48) ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 24px;border-radius:var(--r-control);font-family:'Lato',sans-serif;font-weight:700;font-size:15px;cursor:pointer;border:1px solid transparent;transition:background .15s ease-out,transform .15s ease-out,box-shadow .15s ease-out;white-space:nowrap;position:relative;overflow:hidden}
+.btn:hover{text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn::after{content:"";position:absolute;top:0;bottom:0;left:-80%;width:45%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.35) 45%,rgba(255,255,255,.55) 50%,rgba(255,255,255,.35) 55%,transparent 100%);transform:skewX(-18deg);transition:none;pointer-events:none}
+.btn:hover::after{animation:shine 1s var(--ease)}
+.btn-primary::after{animation:shine 4.5s var(--ease) 1.2s infinite}
+@keyframes shine{to{left:130%}}
+.btn-secondary::after,.btn-ghost::after{background:linear-gradient(105deg,transparent 0%,rgba(51,78,172,.08) 45%,rgba(51,78,172,.16) 50%,rgba(51,78,172,.08) 55%,transparent 100%)}
+.btn-primary{background:var(--planetary);color:#fff}
+.btn-primary:hover{background:#2A439A}
+.btn-secondary{background:var(--white);color:var(--planetary);border-color:var(--border-strong)}
+.btn-secondary:hover{background:var(--meteor)}
+.btn-ghost{background:transparent;color:var(--planetary)}
+.btn-ghost:hover{background:var(--sky)}
+.btn-dark{background:var(--galaxy);color:#fff}
+.btn-dark:hover{background:#0D2A78}
+.btn-lg{height:56px;padding:0 32px;font-size:16px}
+
+/* ===== Nav ===== */
+.nav{position:sticky;top:0;z-index:50;background:rgba(255,249,240,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--border-subtle)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Outfit',sans-serif;font-weight:700;font-size:22px;color:var(--galaxy)}
+.logo:hover{text-decoration:none}
+.logo-mark{width:32px;height:32px;border-radius:8px;background:var(--galaxy);display:grid;place-items:center;flex:none}
+.nav-links{display:flex;gap:32px;list-style:none}
+.nav-links a{color:var(--text-secondary);font-size:15px}
+.nav-links a:hover{color:var(--galaxy);text-decoration:none}
+.nav-cta{display:flex;gap:12px;align-items:center}
+.nav-cta .btn{height:40px;padding:0 18px;font-size:14px}
+.nav-burger{display:none;background:none;border:0;cursor:pointer;padding:8px;min-width:44px;min-height:44px;align-items:center;justify-content:center}
+@media(max-width:860px){
+  .nav-links,.nav-cta .btn-secondary{display:none}
+  .nav-burger{display:inline-flex}
+}
+.nav-mobile{display:none;flex-direction:column;gap:4px;padding:16px var(--gutter) 24px;border-top:1px solid var(--border-subtle);background:rgba(255,249,240,.98)}
+.nav-mobile.open{display:flex;animation:dropFade .2s var(--ease)}
+.nav-mobile a{padding:12px 8px;color:var(--text-primary);border-radius:8px;font-weight:700}
+.nav-mobile a:hover{background:var(--meteor);text-decoration:none}
+@keyframes dropFade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* ===== Hero ===== */
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--sky) 0%,var(--milky) 78%)}
+.hero::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(720px 380px at 82% 8%,rgba(51,78,172,.16),transparent 60%),
+  radial-gradient(560px 320px at 8% 30%,rgba(112,150,209,.18),transparent 60%);pointer-events:none}
+.hero-inner{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:center;padding-top:96px;padding-bottom:80px}
+.hero h1{font-size:clamp(36px,4.6vw,56px);line-height:1.08;font-weight:500;letter-spacing:-.01em}
+.hero h1 em{font-style:normal;color:var(--planetary)}
+.hero .sub{margin-top:20px;font-size:18px;color:var(--text-secondary);max-width:52ch}
+.hero-cta{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
+.hero-proof{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
+.proof-chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--r-chip);background:var(--white);border:1px solid var(--border-subtle);font-size:14px;color:var(--text-secondary);box-shadow:var(--sh-sm);transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.proof-chip:hover{transform:translateY(-2px);box-shadow:var(--sh-md)}
+.proof-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--success)}
+.hero-demo-row{margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--text-secondary)}
+.hero-demo-row a{font-weight:700;color:var(--planetary);padding:4px 0}
+.hero-visual{position:relative;min-height:460px}
+.hero-visual::before{content:"";position:absolute;inset:-40px -20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480' viewBox='0 0 480 480'%3E%3Cg fill='none' stroke='%23334EAC' stroke-opacity='.18'%3E%3Ccircle cx='240' cy='240' r='120'/%3E%3Ccircle cx='240' cy='240' r='190'/%3E%3Ccircle cx='240' cy='240' r='240'/%3E%3C/g%3E%3Cg fill='%23334EAC'%3E%3Ccircle cx='360' cy='120' r='3'/%3E%3Ccircle cx='90' cy='300' r='2.5'/%3E%3Ccircle cx='420' cy='330' r='2'/%3E%3Ccircle cx='150' cy='90' r='2'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.9;animation:orbit-drift 24s linear infinite;pointer-events:none}
+@keyframes orbit-drift{to{rotate:360deg}}
+
+/* Floating product cards (hero) */
+.pcard{position:absolute;background:var(--white);border:1px solid var(--border-subtle);border-radius:var(--r-card);box-shadow:var(--sh-lg);padding:20px;width:min(320px,80%);transition:box-shadow .25s var(--ease)}
+.pcard:hover{box-shadow:0 24px 64px rgba(8,31,92,.16)}
+.pcard h4{font-size:16px;font-weight:600}
+.pcard .meta{font-size:13px;color:var(--text-tertiary)}
+.pcard .row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:14px}
+.pcard .num{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500}
+.pbar{height:8px;border-radius:999px;background:var(--sky);margin-top:12px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--planetary);border-radius:999px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-chip);font-size:11px;font-weight:700;letter-spacing:.04em}
+.pill-success{background:#E4F1EB;color:var(--success)}
+.pill-info{background:var(--sky);color:var(--planetary)}
+.pcard-a{top:4%;left:0;transform:rotate(-2.5deg);animation:float 7s var(--ease) infinite}
+.pcard-b{top:34%;right:0;z-index:2;animation:float 8s var(--ease) 1s infinite reverse}
+.pcard-c{bottom:2%;left:8%;transform:rotate(2deg);animation:float 9.5s var(--ease) .5s infinite}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -14px}}
+@media(max-width:960px){
+  .hero-inner{grid-template-columns:1fr;padding-top:64px;padding-bottom:64px}
+  .hero-visual{min-height:520px;max-width:480px}
+}
+
+/* ===== Ilustrasi pendukung (inline SVG, tanpa aset eksternal) ===== */
+.illus{display:block;width:100%;height:auto}
+.split-card .illus{border-radius:12px;margin-bottom:4px}
+.step-illus{width:min(180px,100%);margin-top:14px}
+.value .illus{margin-bottom:16px}
+
+/* ===== Animasi masuk teks & stagger saat scroll ===== */
+[data-anim]{opacity:0;transform:translateY(22px);transition:opacity .6s var(--ease),transform .6s var(--ease);transition-delay:var(--d,0ms)}
+[data-anim].in{opacity:1;transform:none}
+
+.value-grid .value:nth-child(2){transition-delay:80ms}
+.value-grid .value:nth-child(3){transition-delay:160ms}
+.value-grid .value:nth-child(4){transition-delay:240ms}
+.split-grid .split-card:nth-child(2){transition-delay:120ms}
+.step-list .step:nth-child(2){transition-delay:80ms}
+.step-list .step:nth-child(3){transition-delay:160ms}
+.step-list .step:nth-child(4){transition-delay:240ms}
+.tgrid .tcard:nth-child(2){transition-delay:70ms}
+.tgrid .tcard:nth-child(3){transition-delay:140ms}
+.tgrid .tcard:nth-child(4){transition-delay:210ms}
+.tgrid .tcard:nth-child(5){transition-delay:280ms}
+.tgrid .tcard:nth-child(6){transition-delay:350ms}
+.stats-grid .stat:nth-child(2){transition-delay:80ms}
+.stats-grid .stat:nth-child(3){transition-delay:160ms}
+.stats-grid .stat:nth-child(4){transition-delay:240ms}
+
+/* ===== Section scaffolding ===== */
+section{padding:80px 0}
+.sec-head{max-width:680px;margin-bottom:48px}
+.sec-head h2{font-size:clamp(28px,3vw,40px);line-height:1.15;margin-top:12px}
+.sec-head h2 em{font-style:normal;color:var(--planetary)}
+.sec-head p{margin-top:14px;color:var(--text-secondary);font-size:17px}
+.sec-center{text-align:center;margin-left:auto;margin-right:auto}
+.sec-center p{margin-left:auto;margin-right:auto}
+
+/* ===== Value props ===== */
+.values{background:var(--milky)}
+.value-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.value{background:var(--white);border:1px solid var(--border-subtle);border-radius:var(--r-card);padding:28px 24px;box-shadow:var(--sh-sm);transition:box-shadow .2s var(--ease),transform .2s var(--ease),opacity .5s var(--ease)}
+.value:hover{box-shadow:var(--sh-md);transform:translateY(-3px)}
+.value .ic{width:44px;height:44px;border-radius:12px;background:var(--sky);color:var(--planetary);display:grid;place-items:center;margin-bottom:18px}
+.value h3{font-size:19px;font-weight:600;margin-bottom:8px}
+.value p{font-size:14px;color:var(--text-secondary)}
+@media(max-width:1024px){.value-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.value-grid{grid-template-columns:1fr}}
+
+/* ===== Split: EO vs Brand ===== */
+.split{background:var(--galaxy);color:#fff;border-radius:0}
+.split .sec-head h2{color:#fff}
+.split .sec-head p{color:var(--venus)}
+.split-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.split-card{background:rgba(255,255,255,.04);border:1px solid rgba(186,214,235,.22);border-radius:var(--r-card);padding:36px 32px;display:flex;flex-direction:column;gap:16px;transition:border-color .2s var(--ease),background .2s var(--ease),opacity .5s var(--ease),transform .5s var(--ease)}
+.split-card:hover{border-color:var(--universe);background:rgba(255,255,255,.07)}
+.split-card .tag{align-self:flex-start}
+.split-card h3{color:#fff;font-size:26px;font-weight:500}
+.split-card ul{list-style:none;display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}
+.split-card li{display:flex;gap:10px;font-size:15px;color:var(--venus)}
+.split-card li svg{flex:none;margin-top:4px;color:var(--universe)}
+.split-card .btn{align-self:flex-start;margin-top:auto}
+@media(max-width:860px){.split-grid{grid-template-columns:1fr}}
+
+/* ===== Cara kerja ===== */
+.steps{background:var(--meteor)}
+.step-list{display:flex;flex-direction:column;gap:0;max-width:760px}
+.step{display:grid;grid-template-columns:72px 1fr;gap:24px;padding:32px 0;border-top:1px solid var(--border-strong)}
+.step:last-child{border-bottom:1px solid var(--border-strong)}
+.step .n{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;color:var(--planetary);padding-top:6px}
+.step h3{font-size:22px;font-weight:600;margin-bottom:6px}
+.step p{color:var(--text-secondary);font-size:15px;max-width:56ch}
+
+/* ===== Proof: partners + testimonials ===== */
+.proof{background:var(--milky)}
+.orbit-note{font-size:14px;color:var(--text-tertiary);margin-bottom:24px}
+.marquee{overflow:hidden;margin-bottom:64px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marquee-track{display:flex;gap:16px;width:max-content;animation:marquee 32s linear infinite}
+.marquee:hover .marquee-track,.marquee:focus-within .marquee-track{animation-play-state:paused}
+@keyframes marquee{to{transform:translateX(-50%)}}
+.partner-chip{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:var(--r-chip);background:var(--white);border:1px solid var(--border-subtle);font-family:'Outfit',sans-serif;font-weight:600;font-size:15px;color:var(--galaxy);box-shadow:var(--sh-sm);flex:none;transition:box-shadow .2s var(--ease),transform .2s var(--ease)}
+.partner-chip:hover{box-shadow:var(--sh-md);transform:translateY(-2px)}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.tcard{background:var(--white);border:1px solid var(--border-subtle);border-radius:var(--r-card);padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--sh-sm);transition:box-shadow .2s var(--ease),transform .2s var(--ease),opacity .5s var(--ease)}
+.tcard:hover{box-shadow:var(--sh-md);transform:translateY(-3px)}
+.tcard p{font-size:15px;color:var(--text-primary)}
+.tcard .who{display:flex;align-items:center;gap:12px;margin-top:auto}
+.avatar{width:40px;height:40px;border-radius:var(--r-chip);background:var(--galaxy);color:#fff;display:grid;place-items:center;font-family:'Outfit',sans-serif;font-weight:600;font-size:14px;flex:none}
+.tcard .who b{font-size:14px;display:block}
+.tcard .who span{font-size:12px;color:var(--text-tertiary)}
+@media(max-width:960px){.tgrid{grid-template-columns:1fr}}
+
+/* ===== Stats band ===== */
+.stats{background:var(--white);border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;text-align:center}
+.stat .big{font-family:'Outfit',sans-serif;font-size:clamp(34px,3.6vw,48px);font-weight:600;color:var(--planetary);line-height:1.1}
+.stat .lbl{margin-top:6px;font-size:14px;color:var(--text-secondary)}
+@media(max-width:720px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== Final CTA ===== */
+.final{padding:96px 0}
+.final-card{position:relative;overflow:hidden;background:var(--galaxy);border-radius:24px;padding:clamp(40px,6vw,72px);text-align:center;color:#fff}
+.final-card::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 50% -10%,rgba(112,150,209,.35),transparent 65%)}
+.final-card h2{position:relative;color:#fff;font-size:clamp(28px,3.4vw,44px)}
+.final-card p{position:relative;margin:16px auto 32px;color:var(--venus);max-width:52ch;font-size:17px}
+.final-card .btn{position:relative}
+
+/* ===== Footer ===== */
+footer{background:var(--galaxy);color:var(--venus);padding:64px 0 32px}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;padding-bottom:48px;border-bottom:1px solid rgba(186,214,235,.18)}
+.foot-grid h5{font-family:'Outfit',sans-serif;color:#fff;font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px}
+.foot-grid ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.foot-grid a,.foot-link-btn{color:var(--venus);font-size:14px;background:none;border:0;padding:0;font-family:inherit;cursor:pointer;text-align:left;line-height:1.5}
+.foot-grid a:hover,.foot-link-btn:hover{color:#fff;text-decoration:underline}
+.foot-brand p{margin-top:12px;font-size:14px;max-width:34ch}
+.foot-bottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:24px;font-size:13px;color:var(--universe)}
+@media(max-width:860px){.foot-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.foot-grid{grid-template-columns:1fr}}
+
+/* ===== Footer Info Modal ===== */
+.info-modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(8,31,92,.62);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
+.info-modal-backdrop.open{display:flex;animation:fadeBackdrop .2s ease-out}
+.info-modal{background:var(--white);color:var(--text-primary);border:1px solid var(--border-subtle);border-radius:20px;box-shadow:var(--sh-lg);width:min(560px,100%);max-height:86vh;overflow:auto;padding:28px;animation:modalPop .24s var(--ease)}
+@keyframes fadeBackdrop{from{opacity:0}to{opacity:1}}
+@keyframes modalPop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.info-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--border-subtle)}
+.info-modal-head h3{font-size:22px;color:var(--galaxy)}
+.info-modal-close{background:var(--meteor);border:1px solid var(--border-subtle);color:var(--galaxy);width:36px;height:36px;border-radius:10px;display:grid;place-items:center;cursor:pointer;font-size:18px;font-weight:700;flex:none}
+.info-modal-close:hover{background:var(--sky)}
+.info-modal-body{padding-top:18px;font-size:15px;color:var(--text-secondary);display:grid;gap:12px}
+.info-modal-foot{padding-top:20px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+
+/* ===== Reveal ===== */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal,[data-anim]{opacity:1;transform:none;transition:none}
+  .pcard{animation:none}
+  .hero-visual::before{animation:none}
+  .marquee-track{animation:none;width:auto;flex-wrap:wrap}
+  .marquee{-webkit-mask-image:none;mask-image:none}
+  .btn::after{display:none}
+  .info-modal-backdrop.open,.info-modal,.nav-mobile.open{animation:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== NAV ===================== -->
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="logo" href="index.html">
+      <span class="logo-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF9F0" stroke-width="2" stroke-linecap="round"><path d="M8 12c-2 0-3.5 1.5-3.5 3.5S6 19 8 19s4-3 4-7-2-7-4-7-3.5 1.5-3.5 3.5S6 12 8 12zm8 0c2 0 3.5 1.5 3.5 3.5S18 19 16 19s-4-3-4-7 2-7 4-7 3.5 1.5 3.5 3.5S18 12 16 12z"/></svg>
+      </span>
+      SponSort
+    </a>
+    <nav aria-label="Navigasi utama">
+      <ul class="nav-links">
+        <li><a href="#fitur">Fitur</a></li>
+        <li><a href="#cara-kerja">Cara Kerja</a></li>
+        <li><a href="#partner">Partner</a></li>
+        <li><a href="#testimoni">Testimoni</a></li>
+      </ul>
+    </nav>
+    <div class="nav-cta" id="navCta">
+      <a class="btn btn-secondary" href="login.html" id="navSecondaryBtn">Masuk</a>
+      <a class="btn btn-primary" href="register.html" id="navPrimaryBtn">Mulai Sekarang</a>
+      <button class="nav-burger" type="button" aria-label="Buka menu" aria-expanded="false" id="navBurger">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#081F5C" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="nav-mobile" id="mnav" aria-label="Navigasi mobile">
+    <a href="#fitur">Fitur</a>
+    <a href="#cara-kerja">Cara Kerja</a>
+    <a href="#partner">Partner</a>
+    <a href="#testimoni">Testimoni</a>
+    <a href="login.html" id="mobileAuthLink1">Masuk</a>
+    <a href="register.html" id="mobileAuthLink2">Mulai Sekarang</a>
+  </nav>
+</header>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="container hero-inner">
+    <div>
+      <span class="overline" data-anim style="--d:0ms">Platform Sponsorship Terpadu</span>
+      <h1 style="margin-top:14px;--d:100ms" data-anim>Cari dana event atau cari kemitraan? <em>Wujudkan di sini.</em></h1>
+      <p class="sub" data-anim style="--d:200ms">Satu pintu bagi Penyelenggara Acara untuk mendapatkan sponsor tanpa ribet — dan akses eksklusif bagi brand untuk hadir di ribuan event berkualitas di Indonesia.</p>
+      <div class="hero-cta" id="mulai">
+        <a class="btn btn-primary btn-lg" href="register.html?role=eo" id="heroEoBtn">Daftar Event Organizer</a>
+        <a class="btn btn-secondary btn-lg" href="register.html?role=company" id="heroCompanyBtn">Daftar Mitra Sponsor</a>
+      </div>
+      <div class="hero-proof">
+        <span class="proof-chip"><span class="dot"></span>1.000+ EO terdaftar</span>
+        <span class="proof-chip"><span class="dot"></span>500+ sponsor aktif</span>
+        <span class="proof-chip"><span class="dot"></span>Escrow otomatis &amp; LPJ transparan</span>
+      </div>
+      <div class="hero-demo-row">
+        <span>Ingin langsung mencoba alur penuh EO, Company, atau Admin?</span>
+        <a href="login.html">Masuk dengan akun Demo</a>
+      </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="pcard pcard-a">
+        <div class="row" style="margin-top:0"><h4>Jakarta Tech Summit</h4><span class="pill pill-success">MATCHED</span></div>
+        <div class="meta">Diselenggarakan oleh Nexa Labs · Jakarta</div>
+        <div class="row"><span>Target dana</span><span class="num">IDR 350.000.000</span></div>
+        <div class="pbar"><i style="width:85%"></i></div>
+        <div class="row"><span class="meta">Terkumpul 85%</span><span class="num" style="color:var(--success)">IDR 297,5M</span></div>
+      </div>
+      <div class="pcard pcard-b">
+        <div class="row" style="margin-top:0"><h4>Automated Escrow</h4><span class="pill pill-info">TERKUNCI</span></div>
+        <div class="meta">Mitra brand · Telkomsel Enterprise — Platinum Tier</div>
+        <div class="row"><span>Nilai kontrak</span><span class="num">IDR 75.000.000</span></div>
+        <div class="row"><span class="meta">Tahap 2 dari 3 milestone tercapai</span></div>
+      </div>
+      <div class="pcard pcard-c">
+        <div class="row" style="margin-top:0"><h4>Brand Engagement</h4><span class="pill pill-success">CONFIRMED</span></div>
+        <div class="row"><span>Total audiens terpapar</span><span class="num" style="color:var(--planetary)">+184,2K</span></div>
+        <div class="row"><span class="meta">15 brand terkoneksi minggu ini</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== VALUE PROPS ===================== -->
+<section class="values" id="fitur">
+  <div class="container">
+    <div class="sec-head sec-center reveal">
+      <span class="overline" data-anim style="--d:0ms">Kenapa SponSort</span>
+      <h2 data-anim style="--d:100ms">Infrastruktur sponsorship yang <em>lengkap dari hulu ke hilir</em></h2>
+      <p data-anim style="--d:200ms">Dari pencocokan hingga laporan pertanggungjawaban — semua dalam satu platform.</p>
+    </div>
+    <div class="value-grid">
+      <article class="value reveal">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5.3 5.6.6-4.2 3.9 1.2 5.6L12 14.6 7 17.4l1.2-5.6L4 7.9l5.6-.6z"/></svg></div>
+        <h3>AI Matching Akurat</h3>
+        <p>Algoritma menganalisis demografi audiens dan objektif ROI, lalu memasangkan event dengan sponsor yang tepat — cepat dan terukur.</p>
+      </article>
+      <article class="value reveal">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></div>
+        <h3>Automated Escrow</h3>
+        <p>Dana ditampung dalam escrow protektif dan dicairkan bertahap sesuai milestone kerja — EO dan sponsor sama-sama tenang sampai LPJ selesai.</p>
+      </article>
+      <article class="value reveal">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></svg></div>
+        <h3>Kontrak Digital</h3>
+        <p>Proposal digital terverifikasi, smart contract, serta MoU/NDA otomatis — tanpa birokrasi konvensional yang berbelit.</p>
+      </article>
+      <article class="value reveal">
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
+        <h3>Dashboard Analitik</h3>
+        <p>Pelaporan analitik dan impresi real-time, plus jaringan EO dan brand terverifikasi di 38 provinsi Indonesia.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SPLIT EO / BRAND ===================== -->
+<section class="split">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="overline" style="color:var(--universe);--d:0ms" data-anim>Mulai Bermitra</span>
+      <h2 data-anim style="--d:100ms">Dua sisi, <em style="color:var(--venus)">satu platform</em></h2>
+      <p data-anim style="--d:200ms">Temukan peluang kolaborasi, bangun kemitraan, dan wujudkan event yang lebih berdampak.</p>
+    </div>
+    <div class="split-grid">
+      <article class="split-card reveal">
+        <span class="pill pill-info tag">UNTUK EVENT ORGANIZER</span>
+        <svg class="illus" viewBox="0 0 480 160" role="img" aria-label="Ilustrasi event organizer: panggung dan audiens" style="height:auto">
+          <rect x="0" y="0" width="480" height="160" rx="12" fill="#0D2A78"/>
+          <rect x="170" y="44" width="140" height="72" rx="8" fill="#334EAC"/>
+          <rect x="186" y="60" width="108" height="8" rx="4" fill="#BAD6EB"/>
+          <rect x="200" y="76" width="80" height="6" rx="3" fill="#7096D1"/>
+          <rect x="228" y="116" width="24" height="16" rx="2" fill="#7096D1"/>
+          <g fill="#BAD6EB"><circle cx="60" cy="120" r="12"/><circle cx="100" cy="126" r="10"/><circle cx="140" cy="122" r="11"/><circle cx="340" cy="122" r="11"/><circle cx="380" cy="126" r="10"/><circle cx="420" cy="120" r="12"/></g>
+          <g fill="#334EAC"><circle cx="60" cy="98" r="7"/><circle cx="100" cy="104" r="6"/><circle cx="140" cy="100" r="6.5"/><circle cx="340" cy="100" r="6.5"/><circle cx="380" cy="104" r="6"/><circle cx="420" cy="98" r="7"/></g>
+        </svg>
+        <h3>Temukan sponsor untuk event Anda</h3>
+        <ul>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Daftar gratis — tanpa biaya memposting profil atau draft proposal</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Matching terverifikasi dengan kalkulasi ROI transparan</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Komunikasi langsung dengan sponsor di satu tempat</li>
+        </ul>
+        <a class="btn btn-primary" href="register.html?role=eo" id="splitEoBtn">Daftar Event Organizer</a>
+      </article>
+      <article class="split-card reveal">
+        <span class="pill pill-info tag">UNTUK BRAND &amp; PERUSAHAAN</span>
+        <svg class="illus" viewBox="0 0 480 160" role="img" aria-label="Ilustrasi brand: dashboard ROI dan target audiens" style="height:auto">
+          <rect x="0" y="0" width="480" height="160" rx="12" fill="#0D2A78"/>
+          <rect x="36" y="32" width="220" height="96" rx="8" fill="#334EAC"/>
+          <polyline points="52,108 92,84 128,92 168,60 208,68 240,44" fill="none" stroke="#BAD6EB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="168" cy="60" r="5" fill="#FFF9F0"/>
+          <g transform="translate(300,36)"><circle cx="60" cy="44" r="40" fill="none" stroke="#7096D1" stroke-width="10"/><circle cx="60" cy="44" r="40" fill="none" stroke="#BAD6EB" stroke-width="10" stroke-dasharray="190 251" stroke-linecap="round" transform="rotate(-90 60 44)"/><text x="60" y="50" text-anchor="middle" font-family="Outfit,sans-serif" font-size="20" font-weight="600" fill="#FFF9F0">76%</text></g>
+        </svg>
+        <h3>Temukan event yang tepat untuk brand Anda</h3>
+        <ul>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Kurasi proposal berkualitas sesuai target audiens yang relevan</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Saring ratusan proposal dengan parameter ROI yang jelas</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Transparansi penuh dari penawaran hingga laporan impresi</li>
+        </ul>
+        <a class="btn btn-secondary" href="register.html?role=company" id="splitCompanyBtn" style="background:#fff">Daftar Mitra Sponsor</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CARA KERJA ===================== -->
+<section class="steps" id="cara-kerja">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="overline" data-anim style="--d:0ms">Cara Kerja</span>
+      <h2 data-anim style="--d:100ms">Dari ide ke event sukses dalam <em>empat langkah</em></h2>
+      <p data-anim style="--d:200ms">Simpel, cepat, dan efektif — Anda fokus pada acara, kami urus kemitraannya.</p>
+    </div>
+    <div class="step-list">
+      <div class="step reveal">
+        <span class="n">01</span>
+        <div><h3>Daftar &amp; buat akun</h3><p>Registrasi mudah, baik sebagai Event Organizer maupun Sponsor. Prosesnya cepat dan intuitif agar Anda bisa segera fokus pada tujuan utama.</p>
+          <svg class="step-illus" viewBox="0 0 180 96" role="img" aria-label="Ilustrasi formulir pendaftaran"><rect width="180" height="96" rx="10" fill="#FFFFFF" stroke="#E7E0D2"/><rect x="16" y="16" width="70" height="8" rx="4" fill="#BAD6EB"/><rect x="16" y="34" width="148" height="12" rx="6" fill="#F7F2EB" stroke="#E7E0D2"/><rect x="16" y="54" width="148" height="12" rx="6" fill="#F7F2EB" stroke="#E7E0D2"/><rect x="16" y="74" width="56" height="12" rx="6" fill="#334EAC"/></svg>
+        </div>
+      </div>
+      <div class="step reveal">
+        <span class="n">02</span>
+        <div><h3>Posting event Anda</h3><p>Ceritakan visi, target audiens, dan nilai jual uniknya. Semakin jelas informasinya, semakin besar peluang menarik sponsor yang tepat.</p>
+          <svg class="step-illus" viewBox="0 0 180 96" role="img" aria-label="Ilustrasi kartu event yang dipublikasikan"><rect width="180" height="96" rx="10" fill="#FFFFFF" stroke="#E7E0D2"/><rect x="12" y="12" width="88" height="56" rx="6" fill="#D0E3FF"/><path d="M12 52l22-16 16 12 18-14 32 22v12H12z" fill="#7096D1"/><circle cx="32" cy="26" r="6" fill="#FFF9F0"/><rect x="110" y="16" width="58" height="8" rx="4" fill="#BAD6EB"/><rect x="110" y="32" width="44" height="6" rx="3" fill="#F7F2EB" stroke="#E7E0D2"/><rect x="110" y="46" width="50" height="6" rx="3" fill="#F7F2EB" stroke="#E7E0D2"/><rect x="12" y="76" width="60" height="10" rx="5" fill="#334EAC"/></svg>
+        </div>
+      </div>
+      <div class="step reveal">
+        <span class="n">03</span>
+        <div><h3>Terima &amp; tinjau proposal</h3><p>Sponsor yang tertarik mengajukan penawaran. Diskusikan detailnya di dalam platform dan pilih mitra yang paling sejalan dengan visi event Anda.</p>
+          <svg class="step-illus" viewBox="0 0 180 96" role="img" aria-label="Ilustrasi daftar proposal masuk"><rect width="180" height="96" rx="10" fill="#FFFFFF" stroke="#E7E0D2"/><rect x="12" y="14" width="156" height="20" rx="6" fill="#F7F2EB"/><circle cx="26" cy="24" r="6" fill="#334EAC"/><rect x="40" y="20" width="70" height="8" rx="4" fill="#BAD6EB"/><rect x="140" y="20" width="20" height="8" rx="4" fill="#D0E3FF"/><rect x="12" y="42" width="156" height="20" rx="6" fill="#F7F2EB"/><circle cx="26" cy="52" r="6" fill="#7096D1"/><rect x="40" y="48" width="88" height="8" rx="4" fill="#BAD6EB"/><rect x="12" y="70" width="156" height="16" rx="6" fill="#E4F1EB"/><path d="M22 78l4 4 8-8" stroke="#2E7D5B" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="74" width="60" height="8" rx="4" fill="#BAD6EB"/></svg>
+        </div>
+      </div>
+      <div class="step reveal">
+        <span class="n">04</span>
+        <div><h3>Event sukses, dana cair</h3><p>Jalankan event dengan dukungan penuh sponsor. Dana escrow dicairkan sesuai milestone, LPJ terverifikasi, dan relasi jangka panjang terbangun.</p>
+          <svg class="step-illus" viewBox="0 0 180 96" role="img" aria-label="Ilustrasi milestone escrow selesai"><rect width="180" height="96" rx="10" fill="#FFFFFF" stroke="#E7E0D2"/><g stroke="#D3C9B7" stroke-width="2"><line x1="34" y1="48" x2="146" y2="48"/></g><circle cx="34" cy="48" r="9" fill="#2E7D5B"/><path d="M30 48l3 3 6-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="90" cy="48" r="9" fill="#2E7D5B"/><path d="M86 48l3 3 6-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="146" cy="48" r="9" fill="#334EAC"/><path d="M142 48l3 3 6-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="52" y="72" width="76" height="12" rx="6" fill="#E4F1EB"/><text x="90" y="81" text-anchor="middle" font-family="Lato,sans-serif" font-size="8" font-weight="700" fill="#2E7D5B">LPJ TERVERIFIKASI</text></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PARTNER + TESTIMONI ===================== -->
+<section class="proof" id="partner">
+  <div class="container">
+    <div class="sec-head reveal" id="testimoni">
+      <span class="overline" data-anim style="--d:0ms">Ekosistem</span>
+      <h2 data-anim style="--d:100ms">Tumbuh bersama <em>partner terpercaya</em></h2>
+      <p data-anim style="--d:200ms">Berkembang bersama perusahaan BUMN, multinasional, dan startup terdepan di Indonesia dalam satu wadah terintegrasi.</p>
+    </div>
+    <p class="orbit-note reveal">Sebagian logo partner ditampilkan atas persetujuan masing-masing pihak.</p>
+    <div class="marquee reveal" role="region" aria-label="Partner SponSort">
+      <div class="marquee-track">
+        <span class="partner-chip">Telkomsel</span>
+        <span class="partner-chip">BCA</span>
+        <span class="partner-chip">Mandiri</span>
+        <span class="partner-chip">Danantara</span>
+        <span class="partner-chip">Google</span>
+        <span class="partner-chip">Microsoft</span>
+        <span class="partner-chip">Meta</span>
+        <span class="partner-chip">Intel</span>
+        <span class="partner-chip">Goto</span>
+        <span class="partner-chip" aria-hidden="true">Telkomsel</span>
+        <span class="partner-chip" aria-hidden="true">BCA</span>
+        <span class="partner-chip" aria-hidden="true">Mandiri</span>
+        <span class="partner-chip" aria-hidden="true">Danantara</span>
+        <span class="partner-chip" aria-hidden="true">Google</span>
+        <span class="partner-chip" aria-hidden="true">Microsoft</span>
+        <span class="partner-chip" aria-hidden="true">Meta</span>
+        <span class="partner-chip" aria-hidden="true">Intel</span>
+        <span class="partner-chip" aria-hidden="true">Goto</span>
+      </div>
+    </div>
+    <div class="tgrid">
+      <article class="tcard reveal">
+        <p>“Sangat mempermudah pitching proposal sponsorship. Dalam satu minggu sudah deal dengan tiga sponsor utama untuk festival musik kami!”</p>
+        <div class="who"><span class="avatar">AP</span><div><b>Aris Prasetyo</b><span>Event Organizer · Festival Musik</span></div></div>
+      </article>
+      <article class="tcard reveal">
+        <p>“Platform berkualitas. Sebagai brand, kami bisa menyaring ratusan proposal dengan parameter ROI yang jelas dan terukur.”</p>
+        <div class="who"><span class="avatar">SV</span><div><b>Sarah Vania</b><span>Corporate Brand Manager</span></div></div>
+      </article>
+      <article class="tcard reveal">
+        <p>“Proses pencairan dana via automated escrow sangat aman dan profesional. EO maupun sponsor sama-sama tenang sampai LPJ selesai.”</p>
+        <div class="who"><span class="avatar">DA</span><div><b>Dhimas Anggara</b><span>EO Professional</span></div></div>
+      </article>
+      <article class="tcard reveal">
+        <p>“Akhirnya ada layanan yang mencakup event akar rumput maupun profesional. Fitur kalkulasi demografi audiens sangat membantu.”</p>
+        <div class="who"><span class="avatar">NU</span><div><b>Nadia Utami</b><span>Kampus Event Lead</span></div></div>
+      </article>
+      <article class="tcard reveal">
+        <p>“Lebih baik daripada pitching lewat agensi konvensional. Rekomendasi wajib untuk penggiat seminar tech dan industri kreatif.”</p>
+        <div class="who"><span class="avatar">BS</span><div><b>Budi Santoso</b><span>Tech Summit Organizer</span></div></div>
+      </article>
+      <article class="tcard reveal">
+        <p>“Kolaborasi brand dan event tidak lagi terhalang birokrasi. Dashboard SponSort memberi transparansi menyeluruh sejak hari pertama.”</p>
+        <div class="who"><span class="avatar">KA</span><div><b>Kevin Alamsyah</b><span>Growth Partnerships</span></div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== STATS ===================== -->
+<section class="stats">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat reveal"><div class="big" data-count="1371">1.371</div><div class="lbl">Event Organizer</div></div>
+      <div class="stat reveal"><div class="big" data-count="686">686</div><div class="lbl">Brand Partner</div></div>
+      <div class="stat reveal"><div class="big" data-count="3427">3.427</div><div class="lbl">Event Terdanai</div></div>
+      <div class="stat reveal"><div class="big" data-count="72">72</div><div class="lbl">Kota Terjangkau</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FINAL CTA ===================== -->
+<section class="final">
+  <div class="container">
+    <div class="final-card reveal">
+      <h2>Bergabung dengan komunitas sponsorship terbesar di Indonesia</h2>
+      <p>Wujudkan sinergi antara ide kreatif Anda dan dukungan sponsor tepercaya — mulai hari ini, gratis.</p>
+      <a class="btn btn-primary btn-lg" href="register.html" id="finalCtaBtn" style="background:#fff;color:var(--galaxy)">Mulai Sekarang</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <span class="logo" style="color:#fff">
+          <span class="logo-mark" style="background:var(--planetary)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF9F0" stroke-width="2" stroke-linecap="round"><path d="M8 12c-2 0-3.5 1.5-3.5 3.5S6 19 8 19s4-3 4-7-2-7-4-7-3.5 1.5-3.5 3.5S6 12 8 12zm8 0c2 0 3.5 1.5 3.5 3.5S18 19 16 19s-4-3-4-7 2-7 4-7 3.5 1.5 3.5 3.5S18 12 16 12z"/></svg>
+          </span>
+          SponSort
+        </span>
+        <p>Platform sponsorship terpadu yang menghubungkan penyelenggara event dan mitra brand strategis secara cepat dan aman.</p>
+      </div>
+      <div>
+        <h5>Perusahaan</h5>
+        <ul>
+          <li><button type="button" class="foot-link-btn" data-info="tentang">Tentang Kami</button></li>
+          <li><button type="button" class="foot-link-btn" data-info="karir">Karir</button></li>
+          <li><button type="button" class="foot-link-btn" data-info="blog">Blog</button></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Dukungan</h5>
+        <ul>
+          <li><button type="button" class="foot-link-btn" data-info="bantuan">Bantuan</button></li>
+          <li><button type="button" class="foot-link-btn" data-info="faq">FAQ</button></li>
+          <li><button type="button" class="foot-link-btn" data-info="kontak">Kontak</button></li>
+          <li><button type="button" class="foot-link-btn" data-info="status">Status Sistem</button></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Legal</h5>
+        <ul>
+          <li><button type="button" class="foot-link-btn" data-info="syarat">Syarat &amp; Ketentuan</button></li>
+          <li><button type="button" class="foot-link-btn" data-info="privasi">Kebijakan Privasi</button></li>
+          <li><button type="button" class="foot-link-btn" data-info="escrow">Protokol Escrow</button></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 SponSort</span>
+      <span>Next-generation sponsorship infrastructure for Indonesia.</span>
+    </div>
+  </div>
+</footer>
+
+<div class="info-modal-backdrop" id="infoModalBackdrop" role="presentation">
+  <section class="info-modal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="info-modal-head">
+      <h3 id="infoModalTitle">Informasi SponSort</h3>
+      <button type="button" class="info-modal-close" id="infoModalClose" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <div class="info-modal-body" id="infoModalBody"></div>
+    <div class="info-modal-foot">
+      <a class="btn btn-secondary" href="login.html">Masuk ke Platform</a>
+      <button type="button" class="btn btn-primary" id="infoModalOk">Tutup</button>
+    </div>
+  </section>
+</div>
+
+<script src="assets/js/sponsort-store.js"></script>
+<script>
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) {
+    e.target.classList.add('in');
+    io.unobserve(e.target);
+  }
+}), { threshold: 0.12 });
+document.querySelectorAll('.reveal,[data-anim]').forEach(el => io.observe(el));
+
+// Ensure hero text animates cleanly on initial paint
+requestAnimationFrame(() => {
+  document.querySelectorAll('.hero [data-anim]').forEach(el => el.classList.add('in'));
+});
+
+// Animated number count-up when stats band enters viewport
+const statNums = document.querySelectorAll('.stat .big[data-count]');
+if (statNums.length && !reduceMotion) {
+  const fmt = new Intl.NumberFormat('id-ID');
+  const statsIo = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      const target = Number(el.dataset.count || 0);
+      const start = performance.now();
+      const duration = 900;
+      const tick = (now) => {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt.format(Math.round(target * eased));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      statsIo.unobserve(el);
+    });
+  }, { threshold: 0.35 });
+  statNums.forEach(el => statsIo.observe(el));
+}
+
+// Session-aware header & CTAs
+const activeUser = window.SponsortStore?.getCurrentUser?.();
+if (activeUser) {
+  const wsUrl = window.SponsortStore.workspaceUrl(activeUser.role);
+  const secBtn = document.getElementById('navSecondaryBtn');
+  const priBtn = document.getElementById('navPrimaryBtn');
+  const m1 = document.getElementById('mobileAuthLink1');
+  const m2 = document.getElementById('mobileAuthLink2');
+  const finalBtn = document.getElementById('finalCtaBtn');
+  if (secBtn) { secBtn.href = 'logout.html'; secBtn.textContent = 'Keluar'; }
+  if (priBtn) { priBtn.href = wsUrl; priBtn.textContent = 'Buka Workspace'; }
+  if (m1) { m1.href = wsUrl; m1.textContent = 'Buka Workspace'; }
+  if (m2) { m2.href = 'logout.html'; m2.textContent = 'Keluar'; }
+  if (finalBtn) { finalBtn.href = wsUrl; finalBtn.textContent = 'Masuk ke Workspace'; }
+  if (activeUser.role === 'eo') {
+    document.getElementById('heroEoBtn')?.setAttribute('href', 'eo.html');
+    document.getElementById('splitEoBtn')?.setAttribute('href', 'eo.html');
+  } else if (activeUser.role === 'company') {
+    document.getElementById('heroCompanyBtn')?.setAttribute('href', 'company.html');
+    document.getElementById('splitCompanyBtn')?.setAttribute('href', 'company.html');
+  }
+}
+
+const burger = document.getElementById('navBurger');
+const mnav = document.getElementById('mnav');
+if (burger && mnav) {
+  burger.addEventListener('click', () => {
+    const open = mnav.classList.toggle('open');
+    burger.setAttribute('aria-expanded', String(open));
+  });
+  mnav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+    mnav.classList.remove('open');
+    burger.setAttribute('aria-expanded', 'false');
+  }));
+}
+
+const INFO_CONTENT = {
+  tentang: { title: 'Tentang SponSort', paragraphs: ['SponSort mempertemukan Event Organizer dan Brand dalam satu ekosistem kolaborasi sponsorship yang terstruktur di Indonesia.', 'Penyelenggara event dapat mempublikasikan event dan mengirim proposal PDF, sementara mitra brand dapat menemukan event sesuai preferensi audiens dan objektif kampanye.'] },
+  karir: { title: 'Karir di SponSort', paragraphs: ['Kami terus mencari talenta di bidang produk, engineering, kemitraan korporasi, dan operasional trust & safety.', 'Untuk informasi posisi terbuka, silakan kirim profil Anda melalui kanal kontak resmi kami di partnership@sponsort.id.'] },
+  blog: { title: 'Wawasan & Panduan Sponsorship', paragraphs: ['Pelajari cara menyusun proposal sponsorship yang fokus pada metrik audiens, penentuan target pendanaan, dan strategi aktivasi brand di lapangan.', 'Masuk ke Workspace untuk mencoba fitur pencocokan berbasis preferensi secara langsung.'] },
+  bantuan: { title: 'Pusat Bantuan', paragraphs: ['1. Daftar akun melalui halaman Registrasi sebagai Event Organizer atau Company.', '2. Selesaikan verifikasi email 6 digit dan tunggu persetujuan Admin (atau uji langsung melalui Demo Mode di halaman Masuk).', '3. Setelah terverifikasi, EO dapat mempublikasikan event serta mengirim proposal PDF, dan Company dapat meninjau serta berkomunikasi langsung.'] },
+  faq: { title: 'Pertanyaan yang Sering Diajukan', paragraphs: ['Apakah ada biaya untuk memposting event? Tidak, pendaftaran EO dan publikasi event gratis.', 'Bagaimana status proposal bekerja? Proposal baru berstatus NEW, otomatis berubah menjadi IN_REVIEW saat Company membuka PDF, lalu dapat diubah ke ACCEPTED atau REJECTED disertai alasan terstruktur.', 'Bagaimana logo tampil di Partner Kami? Logo EO hanya tampil setelah proposal diterima dan EO menyetujui permintaan izin logo.'] },
+  kontak: { title: 'Kontak Resmi SponSort', paragraphs: ['Email Kemitraan: partnership@sponsort.id', 'Tim Trust & Verifikasi: verifikasi@sponsort.id', 'Jam Layanan Operasional: Senin sampai Jumat, 09.00 - 18.00 WIB.'] },
+  status: { title: 'Status Sistem Platform', paragraphs: ['Aplikasi Web & Workspace: Beroperasi normal.', 'Penyimpanan Dokumen Proposal PDF: Aktif dan siap menerima unggahan hingga 5 MB.', 'Panel Verifikasi Admin: Aktif untuk meninjau pendaftaran baru.'] },
+  syarat: { title: 'Syarat & Ketentuan Penggunaan', paragraphs: ['Pengguna wajib menggunakan identitas organisasi yang valid saat mengajukan verifikasi akun.', 'SponSort memfasilitasi discovery, pengiriman proposal PDF, kontrak MoU, escrow milestone, dan komunikasi antara Event Organizer dan Company.'] },
+  privasi: { title: 'Kebijakan Privasi', paragraphs: ['Data profil organisasi dan preferensi sponsorship hanya ditampilkan sesuai status verifikasi akun.', 'Bookmark Save Event dan Save Company bersifat privat dan tidak memicu notifikasi kepada pihak lain.'] },
+  escrow: { title: 'Protokol Kontrak Digital & Escrow Milestone', paragraphs: ['Setelah proposal disetujui (Accepted), EO dan Company menyusun Kontrak Digital MoU yang ditandatangani secara elektronik (E-Sign) oleh kedua belah pihak.', 'Dana sponsorship ditampung di rekening escrow dan dicairkan dalam 3 tahap milestone (30% Publikasi Branding, 50% Pelaksanaan Hari-H, dan 20% LPJ Akhir) setelah bukti diunggah EO dan diverifikasi Company, lalu ditutup dengan evaluasi rating dua arah.'] }
+};
+
+const modalBackdrop = document.getElementById('infoModalBackdrop');
+const modalTitle = document.getElementById('infoModalTitle');
+const modalBody = document.getElementById('infoModalBody');
+const modalClose = document.getElementById('infoModalClose');
+const modalOk = document.getElementById('infoModalOk');
+
+function openInfoModal(key) {
+  const item = INFO_CONTENT[key];
+  if (!item) return;
+  modalTitle.textContent = item.title;
+  modalBody.innerHTML = '';
+  item.paragraphs.forEach(text => {
+    const p = document.createElement('p');
+    p.textContent = text;
+    modalBody.appendChild(p);
+  });
+  modalBackdrop.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  modalClose.focus();
+}
+function closeInfoModal() {
+  modalBackdrop.classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.querySelectorAll('[data-info]').forEach(btn => btn.addEventListener('click', () => openInfoModal(btn.dataset.info)));
+modalClose.addEventListener('click', closeInfoModal);
+modalOk.addEventListener('click', closeInfoModal);
+modalBackdrop.addEventListener('click', e => { if (e.target === modalBackdrop) closeInfoModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalBackdrop.classList.contains('open')) closeInfoModal(); });
+</script>
+</body>
+</html>

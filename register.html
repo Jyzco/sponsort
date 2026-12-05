@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#081F5C" />
+  <title>SponSort · Daftar Akun</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Lato:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/sponsort-app.css" />
+</head>
+<body class="portal-body">
+  <div class="portal-shell">
+    <header class="portal-header">
+      <a href="index.html" class="brand" style="color:#fff">
+        <span class="brand-mark" style="background:#334EAC">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF9F0" stroke-width="2" stroke-linecap="round"><path d="M8 12c-2 0-3.5 1.5-3.5 3.5S6 19 8 19s4-3 4-7-2-7-4-7-3.5 1.5-3.5 3.5S6 12 8 12zm8 0c2 0 3.5 1.5 3.5 3.5S18 19 16 19s-4-3-4-7 2-7 4-7 3.5 1.5 3.5 3.5S18 12 16 12z"/></svg>
+        </span>
+        <span>SponSort<span class="brand-dot">.</span></span>
+      </a>
+      <div class="row">
+        <a class="auth-back" href="index.html">&larr; Beranda</a>
+        <a class="btn btn-outline btn-sm" href="login.html">Masuk</a>
+      </div>
+    </header>
+
+    <main class="auth-main page-enter">
+      <div class="auth-head">
+        <span class="eyebrow">PENDAFTARAN AKUN SPONSORT</span>
+        <h1>Mulai dengan peran yang tepat.</h1>
+        <p>Pilih peran satu kali, verifikasi email dengan kode OTP 6 digit, lalu akun Anda masuk ke antrean peninjauan Admin.</p>
+      </div>
+
+      <div class="auth-panel" id="regPanel"></div>
+    </main>
+
+    <footer class="portal-footer">
+      <span>&copy; 2026 SponSort</span>
+      <span>Data pendaftaran tersimpan secara lokal di browser Anda dan tersinkron ke Panel Admin.</span>
+    </footer>
+  </div>
+
+  <script src="assets/js/sponsort-store.js"></script>
+  <script>
+    (() => {
+      if (!window.SponsortStore) return;
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const panel = document.getElementById('regPanel');
+      const params = new URLSearchParams(window.location.search);
+      const urlRole = params.get('role') === 'company' ? 'company' : 'eo';
+
+      if (params.get('reset') === '1') {
+        SponsortStore.clearPendingReg();
+        history.replaceState(null, '', 'register.html?role=' + encodeURIComponent(urlRole));
+      }
+
+      const locs = ['Jakarta', 'Bandung', 'Surabaya', 'Yogyakarta', 'Bali', 'Semarang', 'Malang', 'Online'];
+      let draft = {
+        role: urlRole,
+        name: '',
+        location: 'Jakarta',
+        email: ''
+      };
+      let completedUser = null;
+      let errorMsg = '';
+
+      function render() {
+        const pending = SponsortStore.getPendingReg();
+        const step = completedUser ? 'pending' : (pending ? 'otp' : 'form');
+        const errHtml = errorMsg ? `<div class="auth-error" role="alert">${esc(errorMsg)}</div>` : '';
+
+        if (step === 'form') {
+          panel.innerHTML = `
+            ${errHtml}
+            <span class="auth-status">LANGKAH 1 DARI 3 &middot; BUAT AKUN</span>
+            <h2 class="mt-14">Buat Akun Baru</h2>
+            <p class="sub">Data pendaftaran akan disimpan dan dapat langsung diverifikasi melalui Panel Admin.</p>
+
+            <form id="regCreateForm">
+              <div class="field">
+                <label>Account Type *</label>
+                <div class="auth-role-options">
+                  <label class="auth-option">
+                    <input type="radio" name="role" value="eo" ${draft.role === 'eo' ? 'checked' : ''} />
+                    <span>Event Organizer<small>Mencari Company, membuat event, dan mengirim proposal PDF.</small></span>
+                  </label>
+                  <label class="auth-option">
+                    <input type="radio" name="role" value="company" ${draft.role === 'company' ? 'checked' : ''} />
+                    <span>Company / Brand<small>Menemukan Event relevan dan meninjau proposal masuk.</small></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="auth-fields">
+                <div class="field">
+                  <label for="reg-name">Nama Organisasi / Perusahaan *</label>
+                  <input id="reg-name" name="name" required maxlength="120" placeholder="Contoh: Kreasi Nusantara EO / PT Sinar Mandiri" value="${esc(draft.name)}" />
+                </div>
+                <div class="field">
+                  <label for="reg-location">Kota / Lokasi *</label>
+                  <select id="reg-location" name="location">
+                    ${locs.map(loc => `<option value="${esc(loc)}" ${draft.location === loc ? 'selected' : ''}>${esc(loc)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="reg-email">Email Akun *</label>
+                  <input id="reg-email" name="email" type="email" required placeholder="nama@organisasi.id" value="${esc(draft.email)}" />
+                </div>
+                <div class="field">
+                  <label for="reg-password">Password *</label>
+                  <input id="reg-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required placeholder="Minimal 8 karakter" />
+                </div>
+              </div>
+
+              <button class="btn btn-primary w-full btn-lg" type="submit" id="regCreateBtn">Lanjut ke Verifikasi Email</button>
+            </form>
+
+            <div class="auth-note">
+              Sudah memiliki akun atau ingin mencoba langsung? <a href="login.html" style="color:#334EAC;font-weight:700">Masuk atau gunakan Demo Access di sini</a>.
+            </div>
+          `;
+
+          document.getElementById('regCreateForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            errorMsg = '';
+            const fd = new FormData(e.target);
+            draft = {
+              role: fd.get('role') === 'company' ? 'company' : 'eo',
+              name: String(fd.get('name') || '').trim(),
+              location: String(fd.get('location') || 'Jakarta').trim() || 'Jakarta',
+              email: String(fd.get('email') || '').trim()
+            };
+            const password = String(fd.get('password') || '');
+            const btn = document.getElementById('regCreateBtn');
+            btn.disabled = true;
+            try {
+              await SponsortStore.startRegistration({
+                role: draft.role,
+                name: draft.name,
+                locationName: draft.location,
+                email: draft.email,
+                password
+              });
+              render();
+            } catch (err) {
+              errorMsg = err.message || 'Gagal memulai pendaftaran.';
+              render();
+            }
+          });
+        } else if (step === 'otp') {
+          panel.innerHTML = `
+            ${errHtml}
+            <span class="auth-status">LANGKAH 2 DARI 3 &middot; VERIFIKASI EMAIL</span>
+            <h2 class="mt-14">Masukkan Kode Verifikasi OTP</h2>
+            <p class="sub">
+              Pendaftaran untuk <strong>${esc(pending.name)}</strong>
+              (${pending.role === 'company' ? 'Company' : 'Event Organizer'})
+              hampir selesai.
+            </p>
+
+            <div class="otp-demo-box">
+              <div>
+                <strong style="font-size:13px;display:block;color:#081F5C">Kode Verifikasi Demo (Simulasi Email)</strong>
+                <span class="muted small">Dikirim ke ${esc(pending.email)}</span>
+              </div>
+              <span class="otp-code-pill">${esc(pending.otp)}</span>
+            </div>
+
+            <form id="regOtpForm" class="auth-fields">
+              <div class="field">
+                <label for="reg-otp">Kode OTP 6 Digit *</label>
+                <input id="reg-otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="Masukkan 6 digit kode OTP" value="${esc(pending.otp)}" />
+              </div>
+              <button class="btn btn-primary w-full btn-lg" type="submit">Verifikasi Email &amp; Selesaikan Pendaftaran</button>
+            </form>
+
+            <div class="space-between wrap mt-14">
+              <button class="btn btn-outline btn-sm" type="button" id="resendOtpBtn">Buat Ulang Kode OTP</button>
+              <button class="btn btn-plain btn-sm" type="button" id="resetRegBtn">Ubah Data Pendaftaran</button>
+            </div>
+          `;
+
+          document.getElementById('regOtpForm').addEventListener('submit', e => {
+            e.preventDefault();
+            errorMsg = '';
+            const otpVal = document.getElementById('reg-otp').value.trim();
+            try {
+              completedUser = SponsortStore.verifyOtpAndCreateAccount(otpVal);
+              render();
+            } catch (err) {
+              errorMsg = err.message || 'Kode OTP tidak valid.';
+              render();
+            }
+          });
+
+          document.getElementById('resendOtpBtn').addEventListener('click', () => {
+            errorMsg = '';
+            SponsortStore.resendOtp();
+            render();
+          });
+
+          document.getElementById('resetRegBtn').addEventListener('click', () => {
+            errorMsg = '';
+            draft.role = pending.role || 'eo';
+            draft.name = pending.name || '';
+            draft.location = pending.location || 'Jakarta';
+            draft.email = pending.email || '';
+            SponsortStore.clearPendingReg();
+            render();
+          });
+        } else {
+          const destUrl = SponsortStore.workspaceUrl(completedUser.role);
+          const roleName = completedUser.role === 'company' ? 'Company' : 'Event Organizer';
+          panel.innerHTML = `
+            <span class="auth-status">LANGKAH 3 DARI 3 &middot; MENUNGGU REVIEW ADMIN</span>
+            <h2 class="mt-14">Akun Berhasil Terdaftar</h2>
+            <p class="sub">Email <strong>${esc(completedUser.email)}</strong> telah diverifikasi.</p>
+
+            <div class="auth-success">
+              <h3>Status Akun: PENDING</h3>
+              <p>Anda sudah dapat masuk ke workspace dalam mode explore (melihat direktori dan profil publik). Fitur Save, Event Creation, Proposal PDF, dan Chat akan terbuka otomatis setelah disetujui oleh Admin.</p>
+            </div>
+
+            <div class="stack">
+              <a href="${esc(destUrl)}" class="btn btn-primary w-full btn-lg">
+                Masuk ke Workspace ${esc(roleName)}
+              </a>
+              <a href="switch_role.html?role=admin" class="btn btn-outline w-full">
+                Uji Persetujuan lewat Panel Verifikasi Admin
+              </a>
+            </div>
+          `;
+        }
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
