@@ -203,175 +203,171 @@ $objectives = db_fetch_all('SELECT objective_id, name FROM sponsorship_objective
 $categories = db_fetch_all('SELECT category_id, name FROM event_category WHERE is_active = 1 ORDER BY category_id');
 $audiences = db_fetch_all('SELECT audience_id, name FROM target_audience WHERE is_active = 1 ORDER BY audience_id');
 
-$pageTitle = 'SponSort · Pendaftaran & Onboarding';
-$bodyClass = 'portal-body';
+$pageTitle = match ($step) { 2 => 'Info dasar', 3 => 'Preferensi', default => 'Buat akun' } . ' · Daftar · SponSort';
+$bodyClass = 'auth-body';
 require __DIR__ . '/includes/header.php';
+$isCmpDraft = $draft['role'] === 'COMPANY';
+$roleWord = $isCmpDraft ? 'Company' : 'Event Organizer';
 ?>
 
-<div class="portal-shell">
-  <header class="portal-header">
-    <a href="index.php" class="brand brand-light">
-      <span class="brand-mark" style="background:#334EAC">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF9F0" stroke-width="2" stroke-linecap="round"><path d="M8 12c-2 0-3.5 1.5-3.5 3.5S6 19 8 19s4-3 4-7-2-7-4-7-3.5 1.5-3.5 3.5S6 12 8 12zm8 0c2 0 3.5 1.5 3.5 3.5S18 19 16 19s-4-3-4-7 2-7 4-7 3.5 1.5 3.5 3.5S18 12 16 12z"/></svg>
-      </span>
-      <span>SponSort<span class="brand-dot">.</span></span>
-    </a>
-    <div class="row gap-12">
-      <a href="login.php" class="btn btn-ghost-light btn-sm">Sudah punya akun? Masuk</a>
-    </div>
-  </header>
+<header class="public-top">
+  <?= brand_logo('index.php') ?>
+  <nav aria-label="Akun">
+    <a href="login.php" class="btn btn-light btn-sm">Masuk</a>
+  </nav>
+</header>
 
-  <div class="reg-wrap">
-    <div class="portal-card" style="max-width:720px;margin:auto;width:100%">
-      <div class="stepper mb-16">
-        <div class="step-pill <?= $step === 1 ? 'active' : ($step > 1 ? 'done' : '') ?>">1. Akun &amp; Peran</div>
-        <div class="step-pill <?= $step === 2 ? 'active' : ($step > 2 ? 'done' : '') ?>">2. Informasi Dasar</div>
-        <div class="step-pill <?= $step === 3 ? 'active' : '' ?>">3. Preferensi (&ge;3 &amp; &ge;2)</div>
+<main class="auth-wrap" id="konten">
+  <div class="auth-shell onboarding">
+    <section class="auth-form wide" aria-labelledby="judulDaftar">
+      <div class="stepper" aria-label="Langkah <?= $step ?> dari 3">
+        <span class="stepper-label">Langkah <?= $step ?> dari 3</span>
+        <div class="stepper-bars" style="grid-template-columns:repeat(3,1fr)" aria-hidden="true">
+          <?php for ($i = 1; $i <= 3; $i++): ?><span class="<?= $i <= $step ? 'on' : '' ?>"></span><?php endfor; ?>
+        </div>
       </div>
 
+      <?php if ($step > 1): ?>
+        <a href="register.php?step=<?= $step - 1 ?>" class="back-link"><?= icon('arrow-left', 20) ?>Kembali</a>
+      <?php endif; ?>
+
       <?php if ($error !== ''): ?>
-        <div class="alert-banner alert-danger mb-16"><?= e($error) ?></div>
+        <div class="alert-banner alert-danger" role="alert"><div><?= icon('alert', 20) ?> <?= e($error) ?></div></div>
       <?php endif; ?>
 
       <?php if ($step === 1): ?>
-        <h2>Langkah 1: Pilih Peran &amp; Buat Akun</h2>
-        <p class="small muted">Pilih apakah Anda mendaftar sebagai Event Organizer atau Perusahaan / Brand Sponsor.</p>
+        <div>
+          <h1 id="judulDaftar">Buat akun <em>SponSort</em></h1>
+          <p class="muted mt-8">Pilih peran kamu, lalu isi email dan password.</p>
+        </div>
         <form method="post" action="register.php?step=1" class="stack">
           <?= csrf_field() ?>
           <input type="hidden" name="step" value="1" />
-          <div class="role-choice-grid">
-            <label class="role-choice">
-              <input type="radio" name="role" value="EO" <?= $draft['role'] === 'EO' ? 'checked' : '' ?> />
-              <div>
-                <strong>Event Organizer (EO)</strong>
-                <div class="small muted">Buat event, cari perusahaan sponsor, kirim proposal PDF.</div>
-              </div>
-            </label>
-            <label class="role-choice">
-              <input type="radio" name="role" value="COMPANY" <?= $draft['role'] === 'COMPANY' ? 'checked' : '' ?> />
-              <div>
-                <strong>Perusahaan / Brand</strong>
-                <div class="small muted">Temukan event relevan, tinjau proposal masuk, buka Discussion Room.</div>
-              </div>
-            </label>
-          </div>
+          <fieldset class="stack" style="border:0;padding:0;margin:0">
+            <legend class="sr-only">Daftar sebagai</legend>
+            <div class="role-choice-grid">
+              <label class="role-choice">
+                <input type="radio" name="role" value="EO" <?= $draft['role'] === 'EO' ? 'checked' : '' ?> />
+                <b>Event Organizer</b>
+                <span>Buat Event, cari Company, dan kirim proposal PDF.</span>
+              </label>
+              <label class="role-choice">
+                <input type="radio" name="role" value="COMPANY" <?= $draft['role'] === 'COMPANY' ? 'checked' : '' ?> />
+                <b>Company</b>
+                <span>Temukan Event yang cocok dan tinjau proposal masuk.</span>
+              </label>
+            </div>
+          </fieldset>
           <div class="field">
-            <label for="regEmail">Email Resmi *</label>
-            <input type="email" id="regEmail" name="email" required value="<?= e($_POST['email'] ?? $draft['email']) ?>" placeholder="team@organisasi.id" />
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" name="email" required autocomplete="email" value="<?= e($_POST['email'] ?? $draft['email']) ?>" placeholder="tim@organisasi.id" />
           </div>
-          <div class="grid-2">
+          <div class="form-grid">
             <div class="field">
-              <label for="regPass">Kata Sandi (min. 8 karakter) *</label>
-              <input type="password" id="regPass" name="password" required minlength="8" placeholder="Minimal 8 karakter" />
+              <label for="regPass">Password</label>
+              <input type="password" id="regPass" name="password" required minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter" />
             </div>
             <div class="field">
-              <label for="regConfirm">Konfirmasi Kata Sandi *</label>
-              <input type="password" id="regConfirm" name="confirm_password" required minlength="8" placeholder="Ulangi kata sandi" />
+              <label for="regConfirm">Ulangi password</label>
+              <input type="password" id="regConfirm" name="confirm_password" required minlength="8" autocomplete="new-password" placeholder="Ketik ulang password" />
             </div>
           </div>
-          <button type="submit" class="btn btn-primary btn-lg w-full">Lanjut ke Informasi Dasar &rarr;</button>
+          <button type="submit" class="btn btn-primary w-full">Lanjut</button>
         </form>
+        <p class="muted text-center mb-0">Sudah punya akun? <a href="login.php" class="strong">Masuk</a></p>
 
       <?php elseif ($step === 2): ?>
-        <h2>Langkah 2: Profil Dasar <?= $draft['role'] === 'COMPANY' ? 'Perusahaan' : 'Event Organizer' ?></h2>
-        <p class="small muted">Lokasi hanya berupa kota/daerah (bukan alamat lengkap) demi menjaga privasi.</p>
+        <div>
+          <h1 id="judulDaftar">Info dasar <?= e($roleWord) ?></h1>
+          <p class="muted mt-8">Lokasi cukup kota atau daerah, bukan alamat lengkap.</p>
+        </div>
         <form method="post" action="register.php?step=2" class="stack">
           <?= csrf_field() ?>
           <input type="hidden" name="step" value="2" />
-          <div class="grid-2">
+          <div class="field">
+            <label for="regName">Nama <?= $isCmpDraft ? 'Company' : 'organisasi' ?></label>
+            <input type="text" id="regName" name="name" required value="<?= e($_POST['name'] ?? $draft['name']) ?>" placeholder="<?= $isCmpDraft ? 'Contoh: Lentera Media' : 'Contoh: Karya Muda Nusantara' ?>" />
+          </div>
+          <div class="form-grid">
             <div class="field">
-              <label>Nama <?= $draft['role'] === 'COMPANY' ? 'Perusahaan / Brand' : 'Organisasi / EO' ?> *</label>
-              <input type="text" name="name" required value="<?= e($_POST['name'] ?? $draft['name']) ?>" placeholder="Contoh: Karya Muda Nusantara" />
-            </div>
-            <div class="field">
-              <label><?= $draft['role'] === 'COMPANY' ? 'Industri *' : 'Tipe Organisasi *' ?></label>
-              <select name="type_or_industry_id" required>
-                <option value="">-- Pilih --</option>
-                <?php if ($draft['role'] === 'COMPANY'): ?>
+              <label for="regType"><?= $isCmpDraft ? 'Industri' : 'Tipe organisasi' ?></label>
+              <select id="regType" name="type_or_industry_id" required>
+                <option value="">Pilih</option>
+                <?php if ($isCmpDraft): ?>
                   <?php foreach ($industries as $ind): ?>
-                    <option value="<?= (int)$ind['industry_id'] ?>" <?= ((int)($_POST['type_or_industry_id'] ?? $draft['type_or_industry_id']) === (int)$ind['industry_id']) ? 'selected' : '' ?>>
-                      <?= e($ind['name']) ?>
-                    </option>
+                    <option value="<?= (int)$ind['industry_id'] ?>" <?= ((int)($_POST['type_or_industry_id'] ?? $draft['type_or_industry_id']) === (int)$ind['industry_id']) ? 'selected' : '' ?>><?= e($ind['name']) ?></option>
                   <?php endforeach; ?>
                 <?php else: ?>
                   <?php foreach ($orgTypes as $ot): ?>
-                    <option value="<?= (int)$ot['organization_type_id'] ?>" <?= ((int)($_POST['type_or_industry_id'] ?? $draft['type_or_industry_id']) === (int)$ot['organization_type_id']) ? 'selected' : '' ?>>
-                      <?= e($ot['name']) ?>
-                    </option>
+                    <option value="<?= (int)$ot['organization_type_id'] ?>" <?= ((int)($_POST['type_or_industry_id'] ?? $draft['type_or_industry_id']) === (int)$ot['organization_type_id']) ? 'selected' : '' ?>><?= e($ot['name']) ?></option>
                   <?php endforeach; ?>
                 <?php endif; ?>
               </select>
             </div>
+            <div class="field">
+              <label for="regCity">Kota</label>
+              <input type="text" id="regCity" name="location" list="citySuggestions" required value="<?= e($_POST['location'] ?? $draft['location']) ?>" placeholder="Jakarta" />
+              <datalist id="citySuggestions">
+                <?php foreach (CITY_OPTIONS as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?>
+              </datalist>
+            </div>
           </div>
-
           <div class="field">
-            <label>Kota / Daerah Operasional *</label>
-            <input type="text" name="location" list="citySuggestions" required value="<?= e($_POST['location'] ?? $draft['location']) ?>" placeholder="Contoh: Jakarta / Semarang / Bandung" />
-            <datalist id="citySuggestions">
-              <?php foreach (CITY_OPTIONS as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?>
-            </datalist>
+            <label for="regDesc">Deskripsi singkat</label>
+            <textarea id="regDesc" name="description" rows="3" required placeholder="Fokus kegiatan, nilai brand, atau jenis Event yang biasa dijalankan"><?= e($_POST['description'] ?? $draft['description']) ?></textarea>
           </div>
 
-          <div class="field">
-            <label>Deskripsi Singkat Organisasi / Brand *</label>
-            <textarea name="description" rows="3" required placeholder="Jelaskan fokus kegiatan, nilai brand, atau jenis event yang biasa dijalankan..."><?= e($_POST['description'] ?? $draft['description']) ?></textarea>
-          </div>
-
-          <div class="card card-soft">
-            <strong class="small">Informasi Tambahan (Opsional — dapat dilengkapi nanti)</strong>
-            <div class="grid-2 mt-8">
+          <div class="form-section">
+            <h2 class="mb-0" style="font-size:18px">Kontak dan tautan <span class="muted" style="font-weight:400">(opsional)</span></h2>
+            <div class="form-grid mt-12">
               <div class="field">
-                <label>Website</label>
-                <input type="url" name="website" value="<?= e($_POST['website'] ?? $draft['website']) ?>" placeholder="https://..." />
+                <label for="regWeb">Website</label>
+                <input type="url" id="regWeb" name="website" value="<?= e($_POST['website'] ?? $draft['website']) ?>" placeholder="https://" />
               </div>
               <div class="field">
-                <label>Media Sosial</label>
-                <input type="text" name="social_media" value="<?= e($_POST['social_media'] ?? $draft['social_media']) ?>" placeholder="@akun_resmi" />
+                <label for="regSocial">Media sosial</label>
+                <input type="text" id="regSocial" name="social_media" value="<?= e($_POST['social_media'] ?? $draft['social_media']) ?>" placeholder="@akun_resmi" />
               </div>
               <div class="field">
-                <label>Nama PIC</label>
-                <input type="text" name="pic_name" value="<?= e($_POST['pic_name'] ?? $draft['pic_name']) ?>" placeholder="Nama penanggung jawab" />
+                <label for="regPic">Nama PIC</label>
+                <input type="text" id="regPic" name="pic_name" value="<?= e($_POST['pic_name'] ?? $draft['pic_name']) ?>" placeholder="Nama penanggung jawab" />
               </div>
               <div class="field">
-                <label>Kontak PIC</label>
-                <input type="text" name="pic_contact" value="<?= e($_POST['pic_contact'] ?? $draft['pic_contact']) ?>" placeholder="Email / WhatsApp PIC" />
+                <label for="regPicC">Kontak PIC</label>
+                <input type="text" id="regPicC" name="pic_contact" value="<?= e($_POST['pic_contact'] ?? $draft['pic_contact']) ?>" placeholder="Email atau WhatsApp" />
               </div>
             </div>
             <label class="checkbox-inline mt-8">
               <input type="checkbox" name="show_contact" value="1" <?= !empty($_POST['show_contact'] ?? $draft['show_contact']) ? 'checked' : '' ?> />
-              <span class="small">Tampilkan nama &amp; kontak PIC di profil publik</span>
+              <span>Tampilkan nama dan kontak PIC di profil</span>
             </label>
           </div>
-
-          <div class="space-between">
-            <a href="register.php?step=1" class="btn btn-outline">&larr; Kembali</a>
-            <button type="submit" class="btn btn-primary btn-lg">Lanjut ke Preferensi &rarr;</button>
-          </div>
+          <button type="submit" class="btn btn-primary w-full">Lanjut</button>
         </form>
 
       <?php else: ?>
         <?php
-          $isCmp = $draft['role'] === 'COMPANY';
+          $isCmp = $isCmpDraft;
           $listA = $isCmp ? $interests : $categories;
           $keyA = $isCmp ? 'interest_id' : 'category_id';
-          $labelA = $isCmp ? 'Sponsorship Interests (Pilih minimal 3)' : 'Event Categories yang Biasa Diselenggarakan (Pilih minimal 3)';
+          $labelA = $isCmp ? 'Minat sponsorship' : 'Kategori Event';
           $listB = $isCmp ? $objectives : $audiences;
           $keyB = $isCmp ? 'objective_id' : 'audience_id';
-          $labelB = $isCmp ? 'Sponsorship Objectives (Pilih minimal 2)' : 'Target Audiences Utama (Pilih minimal 2)';
+          $labelB = $isCmp ? 'Tujuan sponsorship' : 'Target audiens';
           $selA = array_map('intval', (array)($_POST['pref_a'] ?? []));
           $selB = array_map('intval', (array)($_POST['pref_b'] ?? []));
         ?>
-        <h2>Langkah 3: Preferensi Pencocokan</h2>
-        <p class="small muted">Data ini disimpan dalam satu transaksi atomik bersama profil Anda dan digunakan untuk pencocokan rekomendasi.</p>
-
+        <div>
+          <h1 id="judulDaftar">Preferensi <?= e($roleWord) ?></h1>
+          <p class="muted mt-8">Dipakai untuk mencocokkan <?= $isCmp ? 'Event' : 'Company' ?> yang relevan. Bisa diubah nanti.</p>
+        </div>
         <form method="post" action="register.php?step=3" class="stack" id="prefForm">
           <?= csrf_field() ?>
           <input type="hidden" name="step" value="3" />
-
-          <div class="field">
+          <fieldset class="field" style="border:0;padding:0;margin:0" aria-labelledby="lblPrefA">
             <div class="space-between">
-              <label><?= e($labelA) ?> *</label>
-              <span class="mono small" id="countPrefA">0 / 3 min</span>
+              <span class="label" id="lblPrefA" style="font-size:15px;font-weight:500"><?= e($labelA) ?>, pilih minimal 3</span>
+              <span class="pill pill-xs" id="countPrefA" aria-live="polite">0 / 3 min</span>
             </div>
             <div class="chip-check-grid mt-8">
               <?php foreach ($listA as $item): $id = (int)$item[$keyA]; ?>
@@ -381,12 +377,11 @@ require __DIR__ . '/includes/header.php';
                 </label>
               <?php endforeach; ?>
             </div>
-          </div>
-
-          <div class="field">
+          </fieldset>
+          <fieldset class="field" style="border:0;padding:0;margin:0" aria-labelledby="lblPrefB">
             <div class="space-between">
-              <label><?= e($labelB) ?> *</label>
-              <span class="mono small" id="countPrefB">0 / 2 min</span>
+              <span class="label" id="lblPrefB" style="font-size:15px;font-weight:500"><?= e($labelB) ?>, pilih minimal 2</span>
+              <span class="pill pill-xs" id="countPrefB" aria-live="polite">0 / 2 min</span>
             </div>
             <div class="chip-check-grid mt-8">
               <?php foreach ($listB as $item): $id = (int)$item[$keyB]; ?>
@@ -396,16 +391,35 @@ require __DIR__ . '/includes/header.php';
                 </label>
               <?php endforeach; ?>
             </div>
-          </div>
-
-          <div class="space-between">
-            <a href="register.php?step=2" class="btn btn-outline">&larr; Kembali</a>
-            <button type="submit" class="btn btn-primary btn-lg">Selesaikan Pendaftaran</button>
-          </div>
+          </fieldset>
+          <button type="submit" class="btn btn-primary w-full">Selesaikan Pendaftaran</button>
         </form>
       <?php endif; ?>
-    </div>
+    </section>
+
+    <aside class="auth-panel" aria-label="<?= $step === 1 ? 'Yang perlu disiapkan' : 'Pratinjau profil' ?>">
+      <?php if ($step === 1): ?>
+        <h2>Siapkan ini sebelum mulai</h2>
+        <div class="mini">
+          <div class="mini-row"><?= icon('mail', 20, 'text-primary') ?><div><b>Email organisasi</b><span>Dipakai untuk masuk dan notifikasi</span></div></div>
+          <div class="mini-row"><?= icon('building', 20, 'text-primary') ?><div><b>Nama dan kota</b><span>Cukup kota, bukan alamat lengkap</span></div></div>
+          <div class="mini-row"><?= icon('sliders', 20, 'text-primary') ?><div><b>Preferensi</b><span>Minimal 3 kategori dan 2 audiens atau tujuan</span></div></div>
+          <div class="mini-row"><?= icon('shield-check', 20, 'text-primary') ?><div><b>Verifikasi Admin</b><span>Fitur penuh terbuka setelah akun diverifikasi</span></div></div>
+        </div>
+      <?php else: ?>
+        <h2>Pratinjau profil</h2>
+        <p>Seperti inilah profil kamu terlihat oleh <?= $isCmpDraft ? 'Event Organizer' : 'Company' ?>.</p>
+        <div class="mini">
+          <div class="mini-row">
+            <?= entity_avatar($draft['name'] !== '' ? $draft['name'] : $roleWord, null, 'md') ?>
+            <div><b><?= e($draft['name'] !== '' ? $draft['name'] : 'Nama ' . $roleWord) ?></b><span><?= e($roleWord) ?> · <?= e($draft['location'] ?: 'Kota') ?></span></div>
+          </div>
+          <p style="color:var(--app-muted);font-size:14px;margin:0"><?= e($draft['description'] !== '' ? mb_strimwidth($draft['description'], 0, 160, '…') : 'Deskripsi singkat muncul di sini.') ?></p>
+          <?= status_badge('PENDING') ?>
+        </div>
+      <?php endif; ?>
+    </aside>
   </div>
-</div>
+</main>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

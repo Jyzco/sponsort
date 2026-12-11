@@ -31,69 +31,78 @@ $rejectAnalytics = db_fetch_all(
 
 <div class="page-head">
   <div>
-    <h1>Overview Platform SponSort</h1>
-    <p class="muted small mb-0">Pemantauan verifikasi akun, metrik proposal, analitik alasan penolakan, dan dampak SDG.</p>
+    <h1>Ringkasan platform</h1>
+    <p>Verifikasi akun, angka proposal, alasan penolakan, dan sebaran SDG.</p>
   </div>
-  <div class="row gap-8 wrap">
-    <a href="admin.php?tab=verifications" class="btn btn-primary btn-sm">Antrean Verifikasi (<?= (int)$kpi['pending_users'] ?>)</a>
-    <a href="admin.php?tab=data_management" class="btn btn-outline btn-sm">Monitor 24 Tabel DB</a>
-  </div>
-</div>
-
-<div class="alert-banner alert-info mb-16">
-  <strong>Batas Privasi Admin (Sesuai Company Profile &amp; Blueprint §20):</strong>
-  Admin berwenang memverifikasi akun dan memantau metadata platform, namun <strong>tidak memiliki akses membaca isi pesan</strong> pada Discussion Room karena dienkripsi AES-256-GCM.
-</div>
-
-<div class="grid-4 mb-24">
-  <div class="card stat-card">
-    <div class="small muted">Akun Terdaftar</div>
-    <div class="stat-num"><?= (int)$kpi['total_eo'] + (int)$kpi['total_cmp'] ?></div>
-    <div class="small muted"><?= (int)$kpi['total_eo'] ?> EO &middot; <?= (int)$kpi['total_cmp'] ?> Company</div>
-  </div>
-  <div class="card stat-card">
-    <div class="small muted">Menunggu Verifikasi</div>
-    <div class="stat-num"><?= (int)$kpi['pending_users'] ?></div>
-    <div class="small muted">Antrean review Admin</div>
-  </div>
-  <div class="card stat-card">
-    <div class="small muted">Event &amp; Proposal</div>
-    <div class="stat-num"><?= (int)$kpi['published_events'] ?> / <?= (int)$kpi['total_proposals'] ?></div>
-    <div class="small muted"><?= (int)$kpi['accepted_proposals'] ?> proposal ACCEPTED</div>
-  </div>
-  <div class="card stat-card">
-    <div class="small muted">Discussion Room (Metadata)</div>
-    <div class="stat-num"><?= (int)$kpi['total_conversations'] ?></div>
-    <div class="small muted"><?= (int)$kpi['total_encrypted_messages'] ?> pesan terenkripsi</div>
+  <div class="row gap-12 wrap">
+    <a href="admin.php?tab=data_management" class="btn btn-light"><?= icon('database', 20) ?>Data Management</a>
+    <a href="admin.php?tab=verifications" class="btn btn-primary"><?= icon('shield-check', 20) ?>Verifikasi Akun (<?= (int)$kpi['pending_users'] ?>)</a>
   </div>
 </div>
 
-<div class="split-2">
-  <div class="card">
-    <h3>Distribusi Event per SDG Goal</h3>
-    <div class="stack mt-12">
-      <?php foreach ($sdgStats as $s): ?>
-        <div class="space-between small" style="padding:8px 0;border-bottom:1px solid var(--border)">
-          <strong><?= e($s['sdg_goal']) ?></strong>
-          <span><?= (int)$s['cnt'] ?> Event &middot; <?= format_rupiah($s['total_target']) ?></span>
-        </div>
-      <?php endforeach; ?>
+<div class="note"><?= icon('lock', 18) ?> Admin memverifikasi akun dan memantau metadata, tetapi tidak bisa membaca isi Diskusi karena pesan dienkripsi.</div>
+
+<section class="card" aria-labelledby="judulAngkaAdmin">
+  <h2 id="judulAngkaAdmin" class="sr-only">Angka platform</h2>
+  <div class="status-numbers">
+    <a class="status-num is-new" href="admin.php?tab=data_management">
+      <span class="status-num-label">Akun terdaftar</span>
+      <b><?= (int)$kpi['total_eo'] + (int)$kpi['total_cmp'] ?></b>
+      <small><?= (int)$kpi['total_eo'] ?> EO · <?= (int)$kpi['total_cmp'] ?> Company</small>
+    </a>
+    <a class="status-num is-review" href="admin.php?tab=verifications">
+      <span class="status-num-label">Menunggu verifikasi</span>
+      <b><?= (int)$kpi['pending_users'] ?></b>
+      <small>Perlu ditinjau Admin</small>
+    </a>
+    <div class="status-num is-accepted">
+      <span class="status-num-label">Event / Proposal</span>
+      <b><?= (int)$kpi['published_events'] ?> / <?= (int)$kpi['total_proposals'] ?></b>
+      <small><?= (int)$kpi['accepted_proposals'] ?> proposal diterima</small>
+    </div>
+    <div class="status-num is-rejected">
+      <span class="status-num-label">Diskusi</span>
+      <b><?= (int)$kpi['total_conversations'] ?></b>
+      <small><?= (int)$kpi['total_encrypted_messages'] ?> pesan terenkripsi</small>
     </div>
   </div>
+</section>
 
-  <div class="card">
-    <h3>Analitik Alasan Penolakan Terstruktur (Blueprint §16)</h3>
-    <?php if (empty($rejectAnalytics)): ?>
-      <p class="small muted">Belum ada data penolakan proposal.</p>
+<div class="row-540 row-even">
+  <section class="card" aria-labelledby="judulSdgAdmin">
+    <div class="card-head">
+      <h2 id="judulSdgAdmin">Event per SDG</h2>
+      <a href="sdg.php" class="btn btn-light btn-sm">Dampak SDG</a>
+    </div>
+    <?php if (empty($sdgStats)): ?>
+      <p class="muted mb-0">Belum ada Event.</p>
     <?php else: ?>
-      <div class="stack mt-12">
-        <?php foreach ($rejectAnalytics as $ra): ?>
-          <div class="space-between small" style="padding:8px 0;border-bottom:1px solid var(--border)">
-            <span><?= e($ra['label']) ?></span>
-            <span class="pill pill-rejected pill-xs"><?= (int)$ra['cnt'] ?>x</span>
+      <div class="list-rows">
+        <?php foreach ($sdgStats as $s): ?>
+          <div class="list-row">
+            <span class="thumb thumb-sm"><?= icon('leaf', 20) ?></span>
+            <div class="list-row-main"><b><?= e($s['sdg_goal']) ?></b><span><?= format_rupiah($s['total_target']) ?> target dana</span></div>
+            <span class="pill pill-info pill-xs"><?= (int)$s['cnt'] ?> Event</span>
           </div>
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
-  </div>
+  </section>
+
+  <section class="card" aria-labelledby="judulTolakAdmin">
+    <h2 id="judulTolakAdmin">Alasan penolakan</h2>
+    <p class="muted">Alasan yang paling sering dipilih Company saat menolak proposal.</p>
+    <?php if (empty($rejectAnalytics)): ?>
+      <p class="muted mb-0">Belum ada proposal yang ditolak.</p>
+    <?php else: ?>
+      <div class="list-rows">
+        <?php foreach ($rejectAnalytics as $ra): ?>
+          <div class="list-row">
+            <div class="list-row-main"><b><?= e($ra['label']) ?></b></div>
+            <span class="badge badge-rejected"><?= (int)$ra['cnt'] ?>×</span>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
 </div>

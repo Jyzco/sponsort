@@ -190,7 +190,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !in_array($tab, ['profile', 'notifi
     }
 }
 
-$pageTitle = 'SponSort · Workspace Event Organizer';
+$tabTitles = ['dashboard' => 'Dashboard EO', 'discover' => 'Cari Company', 'events' => 'Event Saya', 'proposals' => 'Proposal Terkirim', 'partner_approvals' => 'Partner Kami', 'messages' => 'Diskusi', 'saved' => 'Company Tersimpan', 'notifications' => 'Notifikasi', 'profile' => 'Edit Profil'];
+$pageTitle = ($tabTitles[$tab] ?? 'Workspace EO') . ' · SponSort';
 $bodyClass = 'role-eo';
 $isWorkspace = true;
 

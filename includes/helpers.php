@@ -356,3 +356,5 @@ function verification_badge(string $status): array
         default => ['class' => 'pill-muted', 'label' => $status],
     };
 }
+
+require_once __DIR__ . '/ui.php';

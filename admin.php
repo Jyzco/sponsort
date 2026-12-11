@@ -80,7 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$pageTitle = 'SponSort · Panel Admin Verifikasi & Data Management';
+$tabTitles = ['dashboard' => 'Ringkasan Admin', 'verifications' => 'Verifikasi Akun', 'master_data' => 'Master Data', 'data_management' => 'Data Management'];
+$pageTitle = ($tabTitles[$tab] ?? 'Admin') . ' · SponSort';
 $bodyClass = 'role-admin';
 $isWorkspace = true;
 

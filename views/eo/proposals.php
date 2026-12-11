@@ -18,7 +18,7 @@ if (in_array($statusFilter, ['NEW', 'IN_REVIEW', 'ACCEPTED', 'REJECTED'], true))
 
 $proposals = db_fetch_all(
     'SELECT p.*, e.name AS event_name, e.location AS event_location,
-            cmp.name AS company_name, cmp.location AS company_location,
+            cmp.name AS company_name, cmp.location AS company_location, cmp.logo_ref AS company_logo,
             rr.label AS reason_label,
             c.conversation_id, c.state AS conv_state
      FROM proposal p
@@ -39,112 +39,142 @@ foreach ($proposals as $p) {
         break;
     }
 }
+$statusCounts = ['NEW' => 0, 'IN_REVIEW' => 0, 'ACCEPTED' => 0, 'REJECTED' => 0];
+foreach (db_fetch_all('SELECT p.status, COUNT(*) AS n FROM proposal p JOIN event e ON e.event_id = p.event_id WHERE e.eo_id = ? GROUP BY p.status', 'i', [$uid]) as $r) {
+    $statusCounts[$r['status']] = (int)$r['n'];
+}
+$statusLabels = ['NEW' => 'Baru', 'IN_REVIEW' => 'Ditinjau', 'ACCEPTED' => 'Diterima', 'REJECTED' => 'Ditolak'];
 ?>
+
+<?php if ($detail): ?>
+  <a href="eo.php?tab=proposals" class="back-link"><?= icon('arrow-left', 20) ?>Kembali ke Proposal</a>
+  <div class="page-head">
+    <div>
+      <h1><?= e($detail['company_name']) ?></h1>
+      <p>Proposal untuk <?= e($detail['event_name']) ?></p>
+    </div>
+  </div>
+
+  <div class="layout-aside">
+    <section class="card" aria-label="Detail proposal">
+      <?= status_bar($detail['status']) ?>
+      <ol class="timeline" aria-label="Riwayat proposal">
+        <li class="done"><span class="tl-dot"><?= icon('send', 16) ?></span><div><b>Dikirim</b><span><?= e(format_date_id($detail['sent_at'], true)) ?></span></div></li>
+        <li class="<?= $detail['opened_at'] ? 'done' : '' ?>"><span class="tl-dot"><?= icon('eye', 16) ?></span><div><b>Dilihat Company</b><span><?= $detail['opened_at'] ? e(format_date_id($detail['opened_at'], true)) : 'Belum dibuka' ?></span></div></li>
+        <li class="<?= $detail['responded_at'] ? 'done' : '' ?>"><span class="tl-dot"><?= icon('check', 16) ?></span><div><b>Direspons</b><span><?= $detail['responded_at'] ? e(format_date_id($detail['responded_at'], true)) : 'Menunggu keputusan' ?></span></div></li>
+      </ol>
+
+      <?php if ($detail['status'] === 'ACCEPTED' || $detail['status'] === 'REJECTED'): ?>
+        <div class="form-section">
+          <h2><?= $detail['status'] === 'ACCEPTED' ? 'Alasan diterima' : 'Alasan ditolak' ?></h2>
+          <p class="mb-0"><?= e($detail['reason_label'] ?: '-') ?></p>
+          <?php if (!empty($detail['response_note'])): ?><p class="muted mt-8 mb-0">“<?= e($detail['response_note']) ?>”</p><?php endif; ?>
+        </div>
+      <?php endif; ?>
+
+      <?php if (!empty($detail['proposal_message'])): ?>
+        <div class="form-section">
+          <h2>Pesan pengantar</h2>
+          <p class="mb-0"><?= nl2br(e($detail['proposal_message'])) ?></p>
+        </div>
+      <?php endif; ?>
+
+      <div class="form-section">
+        <h2>File proposal</h2>
+        <div class="list-row" style="padding:0;border:0">
+          <span class="thumb thumb-sm"><?= icon('file', 22) ?></span>
+          <div class="list-row-main"><b><?= e($detail['document_name']) ?></b><span><?= format_rupiah($detail['requested_amount']) ?> diajukan</span></div>
+          <a href="file.php?type=proposal&amp;id=<?= (int)$detail['proposal_id'] ?>" target="_blank" rel="noopener" class="btn btn-light btn-sm">Buka</a>
+          <a href="file.php?type=proposal&amp;id=<?= (int)$detail['proposal_id'] ?>&amp;download=1" class="btn-icon" aria-label="Unduh PDF"><?= icon('download', 20) ?></a>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Event</h2>
+        <div class="list-row" style="padding:0;border:0">
+          <?= event_thumb() ?>
+          <div class="list-row-main"><b><?= e($detail['event_name']) ?></b><span><?= e($detail['event_location']) ?></span></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="stack" style="gap:20px">
+      <?php if ($detail['status'] === 'ACCEPTED'): ?>
+        <section class="focus-card" aria-labelledby="judulLanjut">
+          <h2 id="judulLanjut">Lanjutkan pembicaraan</h2>
+          <p>Company setuju melanjutkan. Bahas detail kerja sama di Diskusi.</p>
+          <?php if (!empty($detail['conversation_id'])): ?>
+            <a href="eo.php?tab=messages&amp;conv=<?= (int)$detail['conversation_id'] ?>" class="btn btn-on-blue w-full"><?= icon('message', 20) ?>Buka Diskusi</a>
+          <?php endif; ?>
+          <a href="report.php?type=agreement_summary&amp;id=<?= (int)$detail['proposal_id'] ?>" target="_blank" rel="noopener" class="btn btn-ghost-light w-full">Ringkasan Kesepakatan</a>
+        </section>
+      <?php elseif ($detail['status'] === 'IN_REVIEW'): ?>
+        <section class="focus-card" aria-labelledby="judulLanjut">
+          <h2 id="judulLanjut">Company sedang menilai</h2>
+          <p>Proposal sudah dibuka. Kamu akan mendapat notifikasi saat Company memberi keputusan.</p>
+          <?php if (!empty($detail['conversation_id'])): ?>
+            <a href="eo.php?tab=messages&amp;conv=<?= (int)$detail['conversation_id'] ?>" class="btn btn-on-blue w-full">Buka Diskusi</a>
+          <?php endif; ?>
+        </section>
+      <?php else: ?>
+        <section class="card" aria-labelledby="judulLanjut">
+          <h2 id="judulLanjut"><?= $detail['status'] === 'NEW' ? 'Menunggu dibuka' : 'Cari Company lain' ?></h2>
+          <p class="muted"><?= $detail['status'] === 'NEW' ? 'Company belum membuka proposal ini. Tanda dilihat muncul otomatis.' : 'Pakai alasan penolakan untuk memperbaiki proposal berikutnya.' ?></p>
+          <a href="eo.php?tab=discover" class="btn btn-primary w-full">Cari Company</a>
+        </section>
+      <?php endif; ?>
+      <section class="card" aria-labelledby="judulCetak">
+        <h2 id="judulCetak">Dokumen</h2>
+        <a href="report.php?type=proposal_receipt&amp;id=<?= (int)$detail['proposal_id'] ?>" target="_blank" rel="noopener" class="btn btn-light w-full"><?= icon('printer', 20) ?>Cetak Bukti Pengajuan</a>
+      </section>
+    </aside>
+  </div>
+
+<?php else: ?>
 
 <div class="page-head">
   <div>
-    <h1>Proposal Terkirim</h1>
-    <p class="muted small mb-0">Pantau status proposal secara transparan: <code>NEW &rarr; IN_REVIEW &rarr; ACCEPTED / REJECTED</code>.</p>
+    <h1>Proposal terkirim</h1>
+    <p><?= array_sum($statusCounts) ?> proposal. Tanda dilihat muncul saat Company membuka PDF kamu.</p>
   </div>
-  <div class="row gap-8 wrap">
-    <a href="report.php?type=unresponded" target="_blank" class="btn btn-outline btn-sm">Cetak Proposal Belum Direspons</a>
-    <a href="eo.php?tab=discover" class="btn btn-primary btn-sm">+ Ajukan Proposal Baru</a>
+  <div class="row gap-12">
+    <a href="report.php?type=unresponded" target="_blank" rel="noopener" class="btn btn-light"><?= icon('printer', 20) ?>Cetak Belum Direspons</a>
+    <a href="eo.php?tab=discover" class="btn btn-primary"><?= icon('search', 20) ?>Cari Company</a>
   </div>
 </div>
 
-<div class="row gap-8 wrap mb-16">
-  <a href="eo.php?tab=proposals" class="chip-tab <?= $statusFilter === '' ? 'active' : '' ?>">Semua</a>
-  <a href="eo.php?tab=proposals&status=NEW" class="chip-tab <?= $statusFilter === 'NEW' ? 'active' : '' ?>">NEW</a>
-  <a href="eo.php?tab=proposals&status=IN_REVIEW" class="chip-tab <?= $statusFilter === 'IN_REVIEW' ? 'active' : '' ?>">IN_REVIEW</a>
-  <a href="eo.php?tab=proposals&status=ACCEPTED" class="chip-tab <?= $statusFilter === 'ACCEPTED' ? 'active' : '' ?>">ACCEPTED</a>
-  <a href="eo.php?tab=proposals&status=REJECTED" class="chip-tab <?= $statusFilter === 'REJECTED' ? 'active' : '' ?>">REJECTED</a>
-</div>
-
-<?php if ($detail): $b = proposal_status_badge($detail['status']); ?>
-  <div class="card mb-24">
-    <div class="space-between wrap gap-12">
-      <div>
-        <span class="pill <?= e($b['class']) ?>"><?= e($b['label']) ?></span>
-        <h2 class="mt-8 mb-0"><?= e($detail['event_name']) ?> &rarr; <?= e($detail['company_name']) ?></h2>
-        <div class="small muted mt-4">
-          Dikirim: <?= format_date_id($detail['sent_at'], true) ?>
-          &middot; Nominal: <strong><?= format_rupiah($detail['requested_amount']) ?></strong>
-          &middot; <?= $detail['opened_at'] ? 'Dibuka Company: ' . format_date_id($detail['opened_at'], true) : 'Belum dibuka oleh Company' ?>
-        </div>
-      </div>
-      <div class="row gap-8 wrap">
-        <a href="file.php?type=proposal&id=<?= (int)$detail['proposal_id'] ?>" target="_blank" class="btn btn-outline btn-sm">Buka PDF</a>
-        <a href="file.php?type=proposal&id=<?= (int)$detail['proposal_id'] ?>&download=1" class="btn btn-outline btn-sm">Unduh PDF</a>
-        <a href="report.php?type=proposal_receipt&id=<?= (int)$detail['proposal_id'] ?>" target="_blank" class="btn btn-outline btn-sm">Cetak Bukti Pengajuan</a>
-        <?php if ($detail['status'] === 'ACCEPTED'): ?>
-          <a href="report.php?type=agreement_summary&id=<?= (int)$detail['proposal_id'] ?>" target="_blank" class="btn btn-primary btn-sm">Ringkasan Kesepakatan</a>
-        <?php endif; ?>
-        <?php if (!empty($detail['conversation_id'])): ?>
-          <a href="eo.php?tab=messages&conv=<?= (int)$detail['conversation_id'] ?>" class="btn btn-primary btn-sm">Buka Discussion Room</a>
-        <?php endif; ?>
-      </div>
-    </div>
-
-    <?php if (!empty($detail['proposal_message'])): ?>
-      <div class="card card-soft mt-14">
-        <strong class="small">Pesan Pengantar Anda:</strong>
-        <p class="small mb-0 mt-4"><?= nl2br(e($detail['proposal_message'])) ?></p>
-      </div>
-    <?php endif; ?>
-
-    <?php if ($detail['status'] === 'ACCEPTED' || $detail['status'] === 'REJECTED'): ?>
-      <div class="alert-banner <?= $detail['status'] === 'ACCEPTED' ? 'alert-success' : 'alert-danger' ?> mt-14 mb-0">
-        <div>
-          <strong>Keputusan Company (<?= format_date_id($detail['responded_at'], true) ?>):</strong>
-          <?= e($detail['reason_label'] ?: '-') ?>
-          <?php if (!empty($detail['response_note'])): ?>
-            <div class="small mt-4">Catatan: <?= e($detail['response_note']) ?></div>
-          <?php endif; ?>
-        </div>
-      </div>
-    <?php endif; ?>
-  </div>
-<?php endif; ?>
+<nav class="cat-pills" aria-label="Filter status">
+  <a href="eo.php?tab=proposals" class="cat-pill"<?= $statusFilter === '' ? ' aria-current="page"' : '' ?>>Semua <span><?= array_sum($statusCounts) ?></span></a>
+  <?php foreach ($statusLabels as $st => $lbl): ?>
+    <a href="eo.php?tab=proposals&amp;status=<?= $st ?>" class="cat-pill"<?= $statusFilter === $st ? ' aria-current="page"' : '' ?>><?= $lbl ?> <span><?= $statusCounts[$st] ?></span></a>
+  <?php endforeach; ?>
+</nav>
 
 <?php if (empty($proposals)): ?>
   <div class="card empty-state">
-    <h3>Belum Ada Proposal</h3>
-    <p class="muted small mb-0">Ajukan proposal sponsorship PDF melalui menu <strong>Cari Company</strong>.</p>
+    <span class="empty-icon"><?= icon('send', 86) ?></span>
+    <h2><?= $statusFilter === '' ? 'Belum ada proposal' : 'Tidak ada proposal ' . e(strtolower($statusLabels[$statusFilter] ?? '')) ?></h2>
+    <p>Cari Company yang cocok, lalu kirim proposal PDF untuk Event kamu.</p>
+    <a href="eo.php?tab=discover" class="btn btn-primary btn-empty">Cari Company</a>
   </div>
 <?php else: ?>
-  <div class="card">
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Event</th>
-            <th>Company</th>
-            <th>Dokumen PDF</th>
-            <th>Nominal</th>
-            <th>Status &amp; Riwayat</th>
-            <th class="text-right">Aksi</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($proposals as $p): $b = proposal_status_badge($p['status']); ?>
-            <tr>
-              <td><strong><?= e($p['event_name']) ?></strong></td>
-              <td><?= e($p['company_name']) ?><div class="small muted"><?= e($p['company_location']) ?></div></td>
-              <td><a href="file.php?type=proposal&id=<?= (int)$p['proposal_id'] ?>" target="_blank" class="small text-primary"><?= e($p['document_name']) ?></a></td>
-              <td class="mono"><?= format_rupiah($p['requested_amount']) ?></td>
-              <td>
-                <span class="pill <?= e($b['class']) ?> pill-xs"><?= e($b['label']) ?></span>
-                <div class="small muted mt-4">
-                  <?= $p['opened_at'] ? 'Dilihat: ' . format_date_id($p['opened_at']) : 'Belum dilihat' ?>
-                </div>
-              </td>
-              <td class="text-right">
-                <a href="eo.php?tab=proposals&id=<?= (int)$p['proposal_id'] ?>" class="btn btn-outline btn-sm">Detail</a>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
+  <section class="card" aria-label="Daftar proposal">
+    <div class="list-rows">
+      <?php foreach ($proposals as $p): ?>
+        <a class="list-row" href="eo.php?tab=proposals&amp;id=<?= (int)$p['proposal_id'] ?><?= $statusFilter !== '' ? '&amp;status=' . e($statusFilter) : '' ?>">
+          <?= entity_avatar($p['company_name'], $p['company_logo'] ?? null) ?>
+          <div class="list-row-main">
+            <b><?= e($p['company_name']) ?></b>
+            <span><?= e($p['event_name']) ?> · <?= format_rupiah($p['requested_amount']) ?></span>
+          </div>
+          <div class="list-row-end">
+            <span class="small muted hide-sm"><?= $p['opened_at'] ? 'Dilihat ' . e(format_date_id($p['opened_at'])) : 'Belum dibuka' ?></span>
+            <?= status_badge($p['status']) ?>
+            <?= icon('chevron-right', 20, 'muted') ?>
+          </div>
+        </a>
+      <?php endforeach; ?>
     </div>
-  </div>
+  </section>
+<?php endif; ?>
 <?php endif; ?>

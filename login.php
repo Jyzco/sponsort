@@ -28,111 +28,89 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$pageTitle = 'SponSort · Masuk ke Workspace';
-$bodyClass = 'portal-body';
+$pageTitle = 'Masuk · SponSort';
+$bodyClass = 'auth-body';
 require __DIR__ . '/includes/header.php';
+
+$demoAccounts = [
+    ['Northstar Collective', 'Event Organizer', 'eo@northstar.id'],
+    ['Verdant Labs', 'Company', 'company@verdant.id'],
+    ['Admin SponSort', 'Admin verifikasi', 'admin@sponsort.id'],
+    ['Soluna Foods', 'Company, menunggu verifikasi', 'company@solunafoods.id'],
+];
 ?>
 
-<div class="portal-shell">
-  <header class="portal-header">
-    <a href="index.php" class="brand brand-light">
-      <span class="brand-mark" style="background:#334EAC">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF9F0" stroke-width="2" stroke-linecap="round"><path d="M8 12c-2 0-3.5 1.5-3.5 3.5S6 19 8 19s4-3 4-7-2-7-4-7-3.5 1.5-3.5 3.5S6 12 8 12zm8 0c2 0 3.5 1.5 3.5 3.5S18 19 16 19s-4-3-4-7 2-7 4-7 3.5 1.5 3.5 3.5S18 12 16 12z"/></svg>
-      </span>
-      <span>SponSort<span class="brand-dot">.</span></span>
-    </a>
-    <div class="row gap-12">
-      <a href="index.php" class="btn btn-ghost-light btn-sm">Beranda</a>
-      <a href="register.php" class="btn btn-primary btn-sm">Daftar Akun Baru</a>
-    </div>
-  </header>
+<header class="public-top">
+  <?= brand_logo('index.php') ?>
+  <nav aria-label="Akun">
+    <a href="register.php" class="btn btn-light btn-sm">Daftar</a>
+  </nav>
+</header>
 
-  <div class="portal-grid">
-    <div class="portal-info">
-      <span class="eyebrow-pill">AKSES MULTI-PERAN TERINTEGRASI</span>
-      <h1 class="mt-14">Masuk sebagai Perusahaan, Event Organizer, atau Admin</h1>
-      <p style="color:#D0E3FF">
-        Gunakan formulir login di samping atau klik salah satu <strong>Akun Demo Siap Pakai</strong> di bawah ini untuk langsung menguji seluruh alur kerja SponSort.
-      </p>
-
-      <div class="demo-accounts-grid mt-22">
-        <div class="demo-card">
-          <div class="space-between">
-            <span class="pill pill-info pill-xs">EVENT ORGANIZER (EO)</span>
-            <span class="mono small" style="color:#D0E3FF">VERIFIED</span>
-          </div>
-          <strong class="mt-8" style="display:block">Northstar Collective</strong>
-          <div class="mono small mt-4">Email: eo@northstar.id</div>
-          <div class="mono small">Pass: password123</div>
-          <p class="small mt-8 mb-12" style="color:#D0E3FF">Kelola event, cari perusahaan sponsor, kirim proposal PDF, setujui izin Partner Kami, dan chat terenkripsi.</p>
-          <button type="button" class="btn btn-primary btn-sm w-full" onclick="demoLogin('eo@northstar.id', 'password123')">Login Cepat sebagai EO</button>
-        </div>
-
-        <div class="demo-card">
-          <div class="space-between">
-            <span class="pill pill-accepted pill-xs">PERUSAHAAN / SPONSOR</span>
-            <span class="mono small" style="color:#D0E3FF">VERIFIED</span>
-          </div>
-          <strong class="mt-8" style="display:block">Verdant Labs</strong>
-          <div class="mono small mt-4">Email: company@verdant.id</div>
-          <div class="mono small">Pass: password123</div>
-          <p class="small mt-8 mb-12" style="color:#D0E3FF">Lihat rekomendasi event, simpan event privat, klik I'm Interested, tinjau proposal PDF (NEW &rarr; IN_REVIEW), Accept/Reject, dan Partner Kami.</p>
-          <button type="button" class="btn btn-teal btn-sm w-full" onclick="demoLogin('company@verdant.id', 'password123')">Login Cepat sebagai Perusahaan</button>
-        </div>
-
-        <div class="demo-card">
-          <div class="space-between">
-            <span class="pill pill-review pill-xs">ADMIN VERIFIKASI</span>
-            <span class="mono small" style="color:#D0E3FF">MODERATOR</span>
-          </div>
-          <strong class="mt-8" style="display:block">Tim Verifikasi SponSort</strong>
-          <div class="mono small mt-4">Email: admin@sponsort.id</div>
-          <div class="mono small">Pass: password123</div>
-          <p class="small mt-8 mb-12" style="color:#D0E3FF">Verifikasi akun PENDING (Soluna Foods / pendaftar baru), kelola master data lookup, dan monitor 24 tabel database.</p>
-          <button type="button" class="btn btn-ghost-light btn-sm w-full" onclick="demoLogin('admin@sponsort.id', 'password123')">Login Cepat sebagai Admin</button>
-        </div>
-
-        <div class="demo-card">
-          <div class="space-between">
-            <span class="pill pill-review pill-xs">PERUSAHAAN PENDING</span>
-            <span class="mono small" style="color:#D0E3FF">EXPLORE MODE</span>
-          </div>
-          <strong class="mt-8" style="display:block">Soluna Foods</strong>
-          <div class="mono small mt-4">Email: company@solunafoods.id</div>
-          <div class="mono small">Pass: password123</div>
-          <p class="small mt-8 mb-12" style="color:#D0E3FF">Uji pembatasan akun sebelum diverifikasi Admin (hanya dapat melihat direktori publik).</p>
-          <button type="button" class="btn btn-ghost-light btn-sm w-full" onclick="demoLogin('company@solunafoods.id', 'password123')">Uji Akun Pending</button>
-        </div>
+<main class="auth-wrap" id="konten">
+  <div class="auth-shell">
+    <section class="auth-form" aria-labelledby="judulMasuk">
+      <div>
+        <h1 id="judulMasuk">Selamat datang <em>kembali</em></h1>
+        <p class="muted mt-8">Masuk untuk melanjutkan proposal dan diskusi kamu.</p>
       </div>
-    </div>
-
-    <div class="portal-card">
-      <h2>Masuk ke SponSort</h2>
-      <p class="small muted">Masukkan email dan kata sandi akun Anda.</p>
 
       <?php if ($error !== ''): ?>
-        <div class="alert-banner alert-danger mb-16"><?= e($error) ?></div>
+        <div class="alert-banner alert-danger" role="alert"><div><?= icon('alert', 20) ?> <?= e($error) ?></div></div>
       <?php endif; ?>
 
       <form method="post" action="login.php" id="loginForm" class="stack">
         <?= csrf_field() ?>
         <div class="field">
-          <label for="loginEmail">Email Akun</label>
-          <input type="email" id="loginEmail" name="email" required placeholder="nama@organisasi.id" value="<?= e($_POST['email'] ?? '') ?>" />
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" name="email" required autocomplete="email" placeholder="nama@organisasi.id" value="<?= e($_POST['email'] ?? '') ?>" />
         </div>
         <div class="field">
-          <label for="loginPassword">Kata Sandi</label>
-          <input type="password" id="loginPassword" name="password" required placeholder="Masukkan kata sandi" />
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" name="password" required autocomplete="current-password" placeholder="Masukkan password" />
         </div>
-        <button type="submit" class="btn btn-primary btn-lg w-full">Masuk ke Workspace</button>
+        <button type="submit" class="btn btn-primary w-full">Masuk</button>
       </form>
 
-      <div class="divider"></div>
-      <p class="small muted text-center mb-0">
-        Belum punya akun EO atau Perusahaan? <a href="register.php" class="strong text-primary">Daftar Sekarang (3 Langkah)</a>
-      </p>
-    </div>
+      <p class="muted text-center mb-0">Belum punya akun? <a href="register.php" class="strong">Daftar</a></p>
+
+      <div class="or-line">atau coba akun demo</div>
+      <div class="demo-accounts-grid">
+        <?php foreach ($demoAccounts as [$name, $role, $email]): ?>
+          <button type="button" class="demo-card" onclick="demoLogin('<?= e($email) ?>', 'password123')">
+            <?= entity_avatar($name) ?>
+            <div><b><?= e($name) ?></b><span><?= e($role) ?></span></div>
+          </button>
+        <?php endforeach; ?>
+      </div>
+      <p class="small muted text-center mb-0">Semua akun demo memakai password dari data contoh (README).</p>
+    </section>
+
+    <aside class="auth-panel" aria-label="Sekilas SponSort">
+      <h2>Proposal, status, dan diskusi di satu tempat</h2>
+      <p>Lihat siapa yang sudah membuka proposal kamu dan lanjutkan pembicaraan dengan Company yang tertarik.</p>
+      <div class="mini">
+        <div class="mini-row">
+          <?= entity_avatar('Verdant Labs') ?>
+          <div><b>Verdant Labs</b><span>Nusantara Green Summit 2027</span></div>
+          <?= status_badge('ACCEPTED') ?>
+        </div>
+        <div class="mini-row">
+          <?= entity_avatar('Orbit Digital') ?>
+          <div><b>Orbit Digital</b><span>Bandung AI &amp; Civic Hackathon</span></div>
+          <?= status_badge('IN_REVIEW') ?>
+        </div>
+        <div class="mini-row">
+          <?= entity_avatar('Aurora Creative Group') ?>
+          <div><b>Aurora Creative Group</b><span>Dibuka 11 Nov 2026</span></div>
+          <?= status_badge('NEW') ?>
+        </div>
+      </div>
+      <div class="mini">
+        <div class="mini-row"><?= icon('message', 20, 'text-primary') ?><div><b>Diskusi terbuka</b><span>Pesan terenkripsi, hanya untuk kedua pihak</span></div></div>
+      </div>
+    </aside>
   </div>
-</div>
+</main>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

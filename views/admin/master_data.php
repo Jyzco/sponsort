@@ -6,8 +6,8 @@
 
 <div class="page-head">
   <div>
-    <h1>Master Data Lookup</h1>
-    <p class="muted small mb-0">Sesuai Physical Design §2.3: kategori, industri, minat, dan objektif dikelola sebagai tabel lookup agar fleksibel tanpa mengubah skema.</p>
+    <h1>Master data</h1>
+    <p>Daftar pilihan seperti kategori, industri, minat, dan tujuan. Item yang dinonaktifkan tidak muncul lagi di formulir.</p>
   </div>
 </div>
 
@@ -17,31 +17,30 @@
     $rows = db_fetch_all("SELECT `$pk` AS id, name, is_active FROM `$tbl` ORDER BY `$pk` ASC");
   ?>
     <div class="card">
-      <div class="space-between mb-12">
-        <h3 class="mb-0"><?= e($meta['label']) ?></h3>
-        <span class="mono small muted"><?= e($tbl) ?></span>
+      <div class="card-head">
+        <h2 style="font-size:20px"><?= e($meta['label']) ?></h2>
+        <span class="pill pill-sdg pill-xs"><?= count($rows) ?> item</span>
       </div>
 
       <form method="post" action="admin.php?tab=master_data" class="row gap-8 mb-12">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="add_lookup" />
         <input type="hidden" name="table" value="<?= e($tbl) ?>" />
-        <input type="text" name="name" required placeholder="Tambah item baru..." style="flex:1" />
-        <button type="submit" class="btn btn-primary btn-sm">+ Tambah</button>
+        <label for="add_<?= e($tbl) ?>" class="sr-only">Item baru untuk <?= e($meta['label']) ?></label>
+        <input type="text" id="add_<?= e($tbl) ?>" name="name" required placeholder="Item baru" style="flex:1;min-width:0" />
+        <button type="submit" class="btn btn-primary btn-sm"><?= icon('plus', 18) ?>Tambah</button>
       </form>
 
-      <div class="stack gap-6">
+      <div class="list-rows lookup-list">
         <?php foreach ($rows as $r): ?>
-          <div class="space-between small" style="padding:6px 10px;border:1px solid var(--border);border-radius:10px">
-            <span class="<?= (int)$r['is_active'] === 0 ? 'muted' : '' ?>">
-              <?= e($r['name']) ?> <?= (int)$r['is_active'] === 0 ? '(Nonaktif)' : '' ?>
-            </span>
+          <div class="list-row">
+            <div class="list-row-main"><b class="<?= (int)$r['is_active'] === 0 ? 'muted' : '' ?>" style="font-weight:400"><?= e($r['name']) ?></b><?php if ((int)$r['is_active'] === 0): ?><span>Nonaktif</span><?php endif; ?></div>
             <form method="post" action="admin.php?tab=master_data">
               <?= csrf_field() ?>
               <input type="hidden" name="action" value="toggle_lookup" />
               <input type="hidden" name="table" value="<?= e($tbl) ?>" />
               <input type="hidden" name="item_id" value="<?= (int)$r['id'] ?>" />
-              <button type="submit" class="btn btn-outline btn-xs">
+              <button type="submit" class="btn btn-light btn-xs">
                 <?= (int)$r['is_active'] === 1 ? 'Nonaktifkan' : 'Aktifkan' ?>
               </button>
             </form>

@@ -29,22 +29,28 @@ function showClientToast(message, type = 'info') {
   setTimeout(() => el.remove(), 4200);
 }
 
-function toggleSidebar() {
-  const sb = document.getElementById('appSidebar');
-  if (sb) sb.classList.toggle('open');
-}
+let appModalTrigger = null;
 
 function openAppModal(title, html) {
   const modal = document.getElementById('appModal');
   if (!modal) return;
+  appModalTrigger = document.activeElement;
   document.getElementById('appModalTitle').textContent = title;
   document.getElementById('appModalBody').innerHTML = html;
-  modal.classList.remove('hidden');
+  if (!modal.open) modal.showModal();
 }
 
 function closeAppModal() {
   const modal = document.getElementById('appModal');
-  if (modal) modal.classList.add('hidden');
+  if (modal && modal.open) modal.close();
+}
+
+/* Dialog yang sudah ada di halaman: <button data-open-dialog="idDialog"> */
+function openDialog(id, trigger) {
+  const d = document.getElementById(id);
+  if (!d) return;
+  d._trigger = trigger || document.activeElement;
+  d.showModal();
 }
 
 function demoLogin(email, password) {
@@ -74,12 +80,13 @@ async function toggleSaveAjax(btn, actionName, idField, targetId, reloadOnUnsave
       window.location.reload();
       return;
     }
-    if (btn.classList.contains('btn-icon-pill')) {
-      btn.innerHTML = data.saved ? '&#9733;' : '&#9734;';
-    } else {
-      btn.innerHTML = data.saved
-        ? (idField === 'event_id' ? '&#9733; Event Tersimpan (Privat)' : '&#9733; Tersimpan (Privat)')
-        : (idField === 'event_id' ? '&#9734; Simpan Event' : '&#9734; Simpan Company');
+    btn.setAttribute('aria-pressed', data.saved ? 'true' : 'false');
+    const label = btn.querySelector('[data-save-label]');
+    if (label) {
+      label.textContent = data.saved ? 'Tersimpan' : 'Simpan';
+    }
+    if (btn.hasAttribute('aria-label')) {
+      btn.setAttribute('aria-label', data.saved ? 'Hapus dari tersimpan' : 'Simpan');
     }
     showClientToast(data.message, 'success');
   } catch (err) {
@@ -163,8 +170,8 @@ function toggleRejectNoteReq(selectEl) {
   const hint = form.querySelector('.reject-note-req');
   if (textarea) textarea.required = req;
   if (hint) {
-    hint.textContent = req ? '(WAJIB diisi untuk alasan Other)' : '(opsional)';
-    hint.style.color = req ? '#B91C1C' : '';
+    hint.textContent = req ? '(wajib untuk alasan ini)' : '(opsional)';
+    hint.classList.toggle('text-danger', req);
   }
 }
 
@@ -174,7 +181,7 @@ function validateRejectForm(form) {
   const req = opt && opt.getAttribute('data-requires-note') === '1';
   const note = form.querySelector('textarea[name="response_note"]');
   if (req && (!note || !note.value.trim())) {
-    showClientToast('Alasan "Other" wajib menyertakan catatan penjelasan.', 'danger');
+    showClientToast('Alasan ini wajib disertai catatan.', 'danger');
     return false;
   }
   return true;
@@ -193,15 +200,39 @@ function openRejectUserModal(userId, orgName) {
         <label>Alasan Penolakan (Wajib) *</label>
         <textarea name="rejection_reason" rows="3" required placeholder="Contoh: Data profil/legalitas organisasi belum lengkap..."></textarea>
       </div>
-      <div class="row gap-8 justify-end">
-        <button type="button" class="btn btn-outline btn-sm" onclick="closeAppModal()">Batal</button>
-        <button type="submit" class="btn btn-danger-outline btn-sm">Konfirmasi Penolakan</button>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeAppModal()">Batal</button>
+        <button type="submit" class="btn btn-danger">Tolak Verifikasi</button>
       </div>
     </form>
   `);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Semua <dialog>: fokus kembali ke pemicu, klik latar menutup
+  document.querySelectorAll('dialog').forEach((d) => {
+    d.addEventListener('close', () => {
+      const t = d._trigger || (d.id === 'appModal' ? appModalTrigger : null);
+      if (t && typeof t.focus === 'function') t.focus();
+    });
+    d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); });
+  });
+  document.querySelectorAll('[data-open-dialog]').forEach((b) => {
+    b.addEventListener('click', () => openDialog(b.getAttribute('data-open-dialog'), b));
+  });
+  document.querySelectorAll('[data-close-dialog]').forEach((b) => {
+    b.addEventListener('click', () => { const d = b.closest('dialog'); if (d) d.close(); });
+  });
+
+  // Menu akun: tutup saat klik di luar atau Escape
+  const account = document.querySelector('details.account');
+  if (account) {
+    document.addEventListener('click', (ev) => { if (account.open && !account.contains(ev.target)) account.open = false; });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && account.open) { account.open = false; account.querySelector('summary').focus(); }
+    });
+  }
+
   // Auto-hide flash toasts
   const stack = document.getElementById('flashToastStack');
   if (stack) {
@@ -220,11 +251,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const cb = document.getElementById('countPrefB');
       if (ca) {
         ca.textContent = `${a} / 3 min`;
-        ca.style.color = a >= 3 ? '#15803D' : '#B45309';
+        ca.className = a >= 3 ? 'pill pill-accepted pill-xs' : 'pill pill-review pill-xs';
       }
       if (cb) {
         cb.textContent = `${b} / 2 min`;
-        cb.style.color = b >= 2 ? '#15803D' : '#B45309';
+        cb.className = b >= 2 ? 'pill pill-accepted pill-xs' : 'pill pill-review pill-xs';
       }
     };
     prefForm.addEventListener('change', updateCounts);

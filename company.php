@@ -177,7 +177,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !in_array($tab, ['profile', 'notifi
     }
 }
 
-$pageTitle = 'SponSort · Workspace Perusahaan';
+$tabTitles = ['dashboard' => 'Dashboard Company', 'discover' => 'Cari Event', 'proposals' => 'Proposal Masuk', 'messages' => 'Diskusi', 'saved' => 'Event Tersimpan', 'notifications' => 'Notifikasi', 'profile' => 'Edit Profil'];
+$pageTitle = ($tabTitles[$tab] ?? 'Workspace Company') . ' · SponSort';
 $bodyClass = 'role-company';
 $isWorkspace = true;
 

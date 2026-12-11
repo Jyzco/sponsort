@@ -113,167 +113,158 @@ $partnerLogos = $isCmp
 
 <div class="page-head">
   <div>
-    <h1>Profil Publik &amp; Preferensi</h1>
-    <p class="muted small mb-0">Kelola informasi profil, kontrol visibilitas kontak PIC, logo, dan preferensi pencocokan.</p>
-  </div>
-  <div class="card card-compact" style="min-width:220px">
-    <div class="space-between small">
-      <strong>Kelengkapan Profil</strong>
-      <span class="mono"><?= $completion['percent'] ?>%</span>
-    </div>
-    <div class="progress-track mt-4">
-      <div class="progress-fill" style="width:<?= $completion['percent'] ?>%"></div>
-    </div>
-    <?php if (!empty($completion['missing'])): ?>
-      <div class="small muted mt-4">Belum diisi: <?= e(implode(', ', $completion['missing'])) ?></div>
-    <?php endif; ?>
+    <h1>Edit profil</h1>
+    <p>Profil ini dilihat <?= $isCmp ? 'Event Organizer' : 'Company' ?> saat menilai kecocokan.</p>
   </div>
 </div>
 
-<div class="split-2">
-  <div class="card">
-    <h3>Informasi Profil Publik</h3>
-    <form method="post" action="<?= e($baseUrl) ?>?tab=profile" enctype="multipart/form-data" class="stack mt-14">
+<div class="layout-aside">
+  <div class="stack" style="gap:20px">
+    <form method="post" action="<?= e($baseUrl) ?>?tab=profile" enctype="multipart/form-data" class="card" aria-labelledby="judulProfil">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="update_profile" />
 
-      <div class="row gap-12 align-center">
-        <?php if (!empty($profile['logo_ref'])): ?>
-          <img src="file.php?type=logo&file=<?= e($profile['logo_ref']) ?>" alt="Logo" class="logo-preview" />
-        <?php else: ?>
-          <div class="avatar avatar-lg avatar-<?= e($user['avatar_color']) ?>"><?= e(initials($profile['name'])) ?></div>
-        <?php endif; ?>
-        <div class="field" style="flex:1">
-          <label>Logo Organisasi / Brand (PNG/JPG/WEBP, maks 2MB)</label>
-          <input type="file" name="logo_file" accept="image/png,image/jpeg,image/webp" />
+      <div class="form-section">
+        <h2 id="judulProfil">Logo</h2>
+        <div class="logo-field">
+          <?= entity_avatar($profile['name'], $profile['logo_ref'] ?? null, 'xl') ?>
+          <div class="field" style="flex:1">
+            <label for="pfLogo">Ganti logo</label>
+            <input type="file" id="pfLogo" name="logo_file" accept="image/png,image/jpeg,image/webp" aria-describedby="pfLogoHint" />
+            <span class="hint" id="pfLogoHint">PNG, JPG, atau WEBP, maksimal 2 MB.</span>
+          </div>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="field">
-          <label>Nama <?= $isCmp ? 'Perusahaan' : 'Event Organizer' ?> *</label>
-          <input type="text" name="name" required value="<?= e($profile['name']) ?>" />
-        </div>
-        <div class="field">
-          <label><?= $isCmp ? 'Industri' : 'Tipe Organisasi' ?> *</label>
-          <select name="type_or_industry_id" required>
-            <?php foreach ($typesList as $t): ?>
-              <option value="<?= (int)$t['id'] ?>" <?= ((int)$t['id'] === $currentTypeId) ? 'selected' : '' ?>><?= e($t['name']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Kota / Daerah (BR-16: tanpa alamat lengkap) *</label>
-        <input type="text" name="location" list="citySuggestionsProf" required value="<?= e($profile['location']) ?>" />
-        <datalist id="citySuggestionsProf">
-          <?php foreach (CITY_OPTIONS as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?>
-        </datalist>
-      </div>
-
-      <div class="field">
-        <label>Deskripsi Publik *</label>
-        <textarea name="description" rows="4" required><?= e($profile['description']) ?></textarea>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>Website</label>
-          <input type="url" name="website" value="<?= e($profile['website'] ?? '') ?>" placeholder="https://..." />
-        </div>
-        <div class="field">
-          <label>Media Sosial</label>
-          <input type="text" name="social_media" value="<?= e($profile['social_media'] ?? '') ?>" placeholder="@akun" />
-        </div>
-        <div class="field">
-          <label>Nama PIC</label>
-          <input type="text" name="pic_name" value="<?= e($profile['pic_name'] ?? '') ?>" />
-        </div>
-        <div class="field">
-          <label>Kontak PIC</label>
-          <input type="text" name="pic_contact" value="<?= e($profile['pic_contact'] ?? '') ?>" />
+      <div class="form-section">
+        <h2>Info dasar</h2>
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="pfName">Nama <?= $isCmp ? 'Company' : 'organisasi' ?></label>
+            <input type="text" id="pfName" name="name" required value="<?= e($profile['name']) ?>" />
+          </div>
+          <div class="field">
+            <label for="pfType"><?= $isCmp ? 'Industri' : 'Tipe organisasi' ?></label>
+            <select id="pfType" name="type_or_industry_id" required>
+              <?php foreach ($typesList as $t): ?>
+                <option value="<?= (int)$t['id'] ?>" <?= ((int)$t['id'] === $currentTypeId) ? 'selected' : '' ?>><?= e($t['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pfCity">Kota</label>
+            <input type="text" id="pfCity" name="location" list="citySuggestionsProf" required value="<?= e($profile['location']) ?>" />
+            <datalist id="citySuggestionsProf"><?php foreach (CITY_OPTIONS as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?></datalist>
+          </div>
+          <div class="field span-2">
+            <label for="pfDesc">Tentang</label>
+            <textarea id="pfDesc" name="description" rows="5" required><?= e($profile['description']) ?></textarea>
+          </div>
         </div>
       </div>
 
-      <label class="checkbox-inline">
-        <input type="checkbox" name="show_contact" value="1" <?= ((int)$profile['show_contact'] === 1) ? 'checked' : '' ?> />
-        <span class="small">Tampilkan informasi PIC pada profil publik (kontrol privasi §20)</span>
-      </label>
+      <div class="form-section">
+        <h2>Kontak</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="pfWeb">Website</label>
+            <input type="url" id="pfWeb" name="website" value="<?= e($profile['website'] ?? '') ?>" placeholder="https://" />
+          </div>
+          <div class="field">
+            <label for="pfSoc">Media sosial</label>
+            <input type="text" id="pfSoc" name="social_media" value="<?= e($profile['social_media'] ?? '') ?>" placeholder="@akun" />
+          </div>
+          <div class="field">
+            <label for="pfPic">Nama PIC</label>
+            <input type="text" id="pfPic" name="pic_name" value="<?= e($profile['pic_name'] ?? '') ?>" />
+          </div>
+          <div class="field">
+            <label for="pfPicC">Kontak PIC</label>
+            <input type="text" id="pfPicC" name="pic_contact" value="<?= e($profile['pic_contact'] ?? '') ?>" />
+          </div>
+        </div>
+        <label class="checkbox-inline mt-8">
+          <input type="checkbox" name="show_contact" value="1" <?= ((int)$profile['show_contact'] === 1) ? 'checked' : '' ?> />
+          <span>Tampilkan PIC di profil</span>
+        </label>
+      </div>
 
-      <button type="submit" class="btn btn-primary">Simpan Perubahan Profil</button>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Simpan Profil</button>
+      </div>
+    </form>
+
+    <form method="post" action="<?= e($baseUrl) ?>?tab=profile" class="card" id="prefForm" aria-labelledby="judulPref">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="update_preferences" />
+      <h2 id="judulPref">Preferensi</h2>
+      <p class="muted">Dipakai untuk mencocokkan <?= $isCmp ? 'Event' : 'Company' ?> yang relevan.</p>
+      <fieldset class="field" style="border:0;padding:0;margin:16px 0" aria-labelledby="lblPA">
+        <div class="space-between">
+          <span class="label" id="lblPA" style="font-size:15px;font-weight:500"><?= $isCmp ? 'Minat sponsorship' : 'Kategori Event' ?>, minimal 3</span>
+          <span class="pill pill-xs" id="countPrefA" aria-live="polite"><?= count($selectedA) ?> / 3 min</span>
+        </div>
+        <div class="chip-check-grid mt-8">
+          <?php foreach ($listA as $item): $id = (int)$item['id']; ?>
+            <label class="chip-check"><input type="checkbox" name="pref_a[]" value="<?= $id ?>" data-group="prefA" <?= in_array($id, $selectedA, true) ? 'checked' : '' ?> /><span><?= e($item['name']) ?></span></label>
+          <?php endforeach; ?>
+        </div>
+      </fieldset>
+      <fieldset class="field" style="border:0;padding:0;margin:0" aria-labelledby="lblPB">
+        <div class="space-between">
+          <span class="label" id="lblPB" style="font-size:15px;font-weight:500"><?= $isCmp ? 'Tujuan sponsorship' : 'Target audiens' ?>, minimal 2</span>
+          <span class="pill pill-xs" id="countPrefB" aria-live="polite"><?= count($selectedB) ?> / 2 min</span>
+        </div>
+        <div class="chip-check-grid mt-8">
+          <?php foreach ($listB as $item): $id = (int)$item['id']; ?>
+            <label class="chip-check"><input type="checkbox" name="pref_b[]" value="<?= $id ?>" data-group="prefB" <?= in_array($id, $selectedB, true) ? 'checked' : '' ?> /><span><?= e($item['name']) ?></span></label>
+          <?php endforeach; ?>
+        </div>
+      </fieldset>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Simpan Preferensi</button>
+      </div>
     </form>
   </div>
 
-  <div class="stack">
-    <div class="card">
-      <h3>Preferensi <?= $isCmp ? 'Sponsorship Perusahaan' : 'Kategori & Audiens EO' ?></h3>
-      <p class="small muted">Aturan bisnis BR-17..BR-20: minimal 3 pilihan pertama dan 2 pilihan kedua.</p>
-      <form method="post" action="<?= e($baseUrl) ?>?tab=profile" class="stack mt-14" id="prefForm">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="update_preferences" />
+  <aside class="stack" style="gap:20px">
+    <section class="card" aria-labelledby="judulLengkap">
+      <h2 id="judulLengkap">Kelengkapan profil</h2>
+      <div class="space-between"><span class="muted">Terisi</span><b class="num"><?= $completion['percent'] ?>%</b></div>
+      <div class="progress-track mt-8" role="progressbar" aria-valuenow="<?= $completion['percent'] ?>" aria-valuemin="0" aria-valuemax="100" aria-labelledby="judulLengkap"><div class="progress-fill" style="width:<?= $completion['percent'] ?>%"></div></div>
+      <?php if (!empty($completion['missing'])): ?>
+        <p class="muted mt-12 mb-0">Belum diisi: <?= e(implode(', ', $completion['missing'])) ?></p>
+      <?php endif; ?>
+    </section>
 
-        <div class="field">
-          <div class="space-between">
-            <label><?= $isCmp ? 'Sponsorship Interests (min. 3)' : 'Event Categories (min. 3)' ?></label>
-            <span class="mono small" id="countPrefA"><?= count($selectedA) ?> / 3 min</span>
-          </div>
-          <div class="chip-check-grid mt-8">
-            <?php foreach ($listA as $item): $id = (int)$item['id']; ?>
-              <label class="chip-check">
-                <input type="checkbox" name="pref_a[]" value="<?= $id ?>" data-group="prefA" <?= in_array($id, $selectedA, true) ? 'checked' : '' ?> />
-                <span><?= e($item['name']) ?></span>
-              </label>
-            <?php endforeach; ?>
-          </div>
+    <section class="focus-card" aria-labelledby="judulPreview">
+      <h2 id="judulPreview">Pratinjau profil</h2>
+      <div class="card" style="color:var(--app-ink)">
+        <div class="list-row" style="padding:0 0 12px;border:0">
+          <?= entity_avatar($profile['name'], $profile['logo_ref'] ?? null, 'md') ?>
+          <div class="list-row-main"><b><?= e($profile['name']) ?></b><span><?= e($isCmp ? ($profile['industry_name'] ?? '') : ($profile['organization_type_name'] ?? '')) ?> · <?= e($profile['location']) ?></span></div>
         </div>
-
-        <div class="field">
-          <div class="space-between">
-            <label><?= $isCmp ? 'Sponsorship Objectives (min. 2)' : 'Target Audiences (min. 2)' ?></label>
-            <span class="mono small" id="countPrefB"><?= count($selectedB) ?> / 2 min</span>
-          </div>
-          <div class="chip-check-grid mt-8">
-            <?php foreach ($listB as $item): $id = (int)$item['id']; ?>
-              <label class="chip-check">
-                <input type="checkbox" name="pref_b[]" value="<?= $id ?>" data-group="prefB" <?= in_array($id, $selectedB, true) ? 'checked' : '' ?> />
-                <span><?= e($item['name']) ?></span>
-              </label>
-            <?php endforeach; ?>
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Perbarui Preferensi</button>
-      </form>
-    </div>
+        <p class="muted mb-0" style="font-size:14px"><?= e(mb_strimwidth((string)$profile['description'], 0, 180, '…')) ?></p>
+      </div>
+    </section>
 
     <?php if ($isCmp): ?>
-      <div class="card">
-        <div class="space-between">
-          <h3 class="mb-0">Partner Kami (Social Proof)</h3>
-          <span class="pill pill-accepted pill-xs"><?= count($partnerLogos) ?> Disetujui EO</span>
-        </div>
-        <p class="small muted mt-4">Menampilkan Event Organizer yang telah menyetujui penayangan identitasnya di profil perusahaan Anda (view <code>v_company_partner_kami</code>).</p>
+      <section class="card" aria-labelledby="judulPK">
+        <h2 id="judulPK">Partner Kami</h2>
+        <p class="muted">EO yang sudah setuju ditampilkan di profil kamu.</p>
         <?php if (empty($partnerLogos)): ?>
-          <p class="small muted mb-0">Belum ada logo EO yang disetujui untuk ditampilkan.</p>
+          <p class="muted mb-0">Belum ada. Permintaan dikirim otomatis saat kamu menerima proposal.</p>
         <?php else: ?>
-          <div class="partner-grid mt-12">
+          <div class="stack" style="gap:8px">
             <?php foreach ($partnerLogos as $pl): ?>
               <div class="partner-tile">
-                <?php if (!empty($pl['logo_ref'])): ?>
-                  <img src="file.php?type=logo&file=<?= e($pl['logo_ref']) ?>" alt="<?= e($pl['eo_name']) ?>" class="logo-preview-sm" />
-                <?php else: ?>
-                  <div class="avatar avatar-<?= e($pl['eo_avatar_color'] ?: 'blue') ?>"><?= e(initials($pl['eo_name'])) ?></div>
-                <?php endif; ?>
-                <div>
-                  <strong class="small"><?= e($pl['eo_name']) ?></strong>
-                  <div class="small muted"><?= e($pl['event_name']) ?></div>
-                </div>
+                <?= entity_avatar($pl['eo_name'], $pl['logo_ref'] ?? null) ?>
+                <div class="list-row-main"><b><?= e($pl['eo_name']) ?></b><span><?= e($pl['event_name']) ?></span></div>
               </div>
             <?php endforeach; ?>
           </div>
         <?php endif; ?>
-      </div>
+      </section>
     <?php endif; ?>
-  </div>
+  </aside>
 </div>

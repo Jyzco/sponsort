@@ -21,38 +21,38 @@ $savedCompanies = db_fetch_all(
 
 <div class="page-head">
   <div>
-    <h1>Company Tersimpan (Privat)</h1>
-    <p class="muted small mb-0">Bookmark pribadi untuk prospek sponsor. Company tidak menerima notifikasi saat Anda menyimpannya.</p>
+    <h1>Company tersimpan</h1>
+    <p>Hanya kamu yang bisa melihat daftar ini. Company tidak diberi tahu saat kamu menyimpannya.</p>
   </div>
-  <a href="eo.php?tab=discover" class="btn btn-primary btn-sm">Jelajahi Company Lain</a>
+  <a href="eo.php?tab=discover" class="btn btn-light"><?= icon('search', 20) ?>Cari Company</a>
 </div>
 
 <?php if (empty($savedCompanies)): ?>
   <div class="card empty-state">
-    <h3>Belum Ada Company Tersimpan</h3>
-    <p class="muted small mb-0">Klik tombol bintang pada daftar Company untuk menyimpan prospek sponsorship Anda.</p>
+    <span class="empty-icon"><?= icon('bookmark', 86) ?></span>
+    <h2>Belum ada Company tersimpan</h2>
+    <p>Tekan ikon simpan di hasil pencarian supaya Company mudah dibuka lagi.</p>
+    <a href="eo.php?tab=discover" class="btn btn-primary btn-empty">Cari Company</a>
   </div>
 <?php else: ?>
-  <div class="grid-3">
+  <div class="result-list">
     <?php foreach ($savedCompanies as $c): ?>
-      <div class="card entity-card">
-        <div class="space-between align-start gap-8">
-          <div class="row gap-12 align-center">
-            <div class="avatar avatar-<?= e($c['avatar_color'] ?: 'green') ?>"><?= e(initials($c['name'])) ?></div>
-            <div>
-              <h3 class="mb-0"><?= e($c['name']) ?></h3>
-              <div class="small muted"><?= e($c['industry']) ?> &middot; <?= e($c['location']) ?></div>
-            </div>
+      <article class="result-row">
+        <div class="result-who">
+          <?= entity_avatar($c['name'], $c['logo_ref'] ?? null, 'md') ?>
+          <div class="list-row-main">
+            <h3><a href="eo.php?tab=discover&amp;company_id=<?= (int)$c['company_id'] ?>" style="color:inherit"><?= e($c['name']) ?></a></h3>
+            <p><?= e($c['industry']) ?> · <?= e($c['location']) ?></p>
           </div>
-          <button type="button" class="btn-icon-pill" title="Hapus dari tersimpan"
-                  onclick="toggleSaveAjax(this, 'toggle_save_company', 'company_id', <?= (int)$c['company_id'] ?>, true)">
-            &#9733;
-          </button>
         </div>
-        <p class="small muted mt-12"><?= e(mb_strimwidth($c['description'], 0, 110, '...')) ?></p>
-        <div class="small muted">Disimpan <?= format_date_id($c['saved_at']) ?></div>
-        <a href="eo.php?tab=discover&company_id=<?= (int)$c['company_id'] ?>" class="btn btn-primary btn-sm w-full mt-12">Buka Profil &amp; Kirim Proposal</a>
-      </div>
+        <div class="result-meta"><b>Minat</b><?= e(mb_strimwidth($c['interest_names'] ?: '-', 0, 70, '…')) ?></div>
+        <div class="result-meta"><b>Disimpan</b><?= e(format_date_id($c['saved_at'])) ?></div>
+        <div class="result-actions">
+          <button type="button" class="btn-icon-pill" aria-pressed="true" aria-label="Hapus <?= e($c['name']) ?> dari tersimpan"
+                  onclick="toggleSaveAjax(this, 'toggle_save_company', 'company_id', <?= (int)$c['company_id'] ?>, true)"><?= icon('bookmark', 20) ?></button>
+          <a href="eo.php?tab=discover&amp;company_id=<?= (int)$c['company_id'] ?>" class="btn btn-primary btn-sm">Lihat Profil</a>
+        </div>
+      </article>
     <?php endforeach; ?>
   </div>
 <?php endif; ?>

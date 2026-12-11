@@ -5,6 +5,7 @@
 $accounts = db_fetch_all(
     'SELECT u.user_id, u.email, u.role, u.is_active, u.verification_status, u.verified_at, u.rejection_reason, u.created_at,
             COALESCE(eo.name, cmp.name, u.display_name) AS org_name,
+            COALESCE(eo.logo_ref, cmp.logo_ref) AS org_logo,
             COALESCE(eo.location, cmp.location, "-") AS org_location,
             COALESCE(ot.name, ind.name, "Platform Admin") AS org_category
      FROM user_account u
@@ -19,8 +20,8 @@ $accounts = db_fetch_all(
 
 <div class="page-head">
   <div>
-    <h1>Verifikasi Akun EO &amp; Perusahaan</h1>
-    <p class="muted small mb-0">Tinjau akun berstatus <code>PENDING</code> (seperti Soluna Foods atau pendaftar baru) sebelum mereka dapat membuat Event, mengirim Proposal, dan membuka Chat.</p>
+    <h1>Verifikasi akun</h1>
+    <p>Tinjau akun yang menunggu verifikasi. Sebelum diverifikasi, akun belum bisa membuat Event, mengirim proposal, atau membuka Diskusi.</p>
   </div>
 </div>
 
@@ -29,33 +30,38 @@ $accounts = db_fetch_all(
     <table class="data-table">
       <thead>
         <tr>
-          <th>Organisasi / Brand</th>
-          <th>Peran &amp; Kategori</th>
+          <th>Organisasi</th>
+          <th>Peran</th>
           <th>Kota</th>
-          <th>Status Verifikasi</th>
-          <th>Status Aktif</th>
-          <th class="text-right">Tindakan Admin</th>
+          <th>Verifikasi</th>
+          <th>Akun</th>
+          <th class="text-right">Aksi</th>
         </tr>
       </thead>
       <tbody>
-        <?php foreach ($accounts as $acc): $vb = verification_badge($acc['verification_status']); ?>
+        <?php foreach ($accounts as $acc): ?>
           <tr>
             <td>
-              <strong><?= e($acc['org_name']) ?></strong>
-              <div class="small muted mono"><?= e($acc['email']) ?></div>
-              <?php if (!empty($acc['rejection_reason'])): ?>
-                <div class="small" style="color:#b91c1c">Alasan: <?= e($acc['rejection_reason']) ?></div>
-              <?php endif; ?>
+              <div class="row gap-12" style="flex-wrap:nowrap">
+                <?= entity_avatar($acc['org_name'], $acc['org_logo'] ?? null) ?>
+                <div>
+                  <strong><?= e($acc['org_name']) ?></strong>
+                  <div class="small muted"><?= e($acc['email']) ?></div>
+                  <?php if (!empty($acc['rejection_reason'])): ?>
+                    <div class="small text-danger">Alasan: <?= e($acc['rejection_reason']) ?></div>
+                  <?php endif; ?>
+                </div>
+              </div>
             </td>
             <td>
-              <span class="pill pill-info pill-xs"><?= e($acc['role']) ?></span>
+              <span class="pill pill-info pill-xs"><?= $acc['role'] === 'COMPANY' ? 'Company' : 'EO' ?></span>
               <div class="small muted mt-4"><?= e($acc['org_category']) ?></div>
             </td>
             <td class="small"><?= e($acc['org_location']) ?></td>
-            <td><span class="pill <?= e($vb['class']) ?> pill-xs"><?= e($vb['label']) ?></span></td>
+            <td><?= status_badge($acc['verification_status']) ?></td>
             <td>
               <span class="pill <?= (int)$acc['is_active'] === 1 ? 'pill-accepted' : 'pill-muted' ?> pill-xs">
-                <?= (int)$acc['is_active'] === 1 ? 'AKTIF' : 'NONAKTIF' ?>
+                <?= (int)$acc['is_active'] === 1 ? 'Aktif' : 'Nonaktif' ?>
               </span>
             </td>
             <td class="text-right">
@@ -66,12 +72,12 @@ $accounts = db_fetch_all(
                     <input type="hidden" name="action" value="verify_account" />
                     <input type="hidden" name="user_id" value="<?= (int)$acc['user_id'] ?>" />
                     <input type="hidden" name="decision" value="VERIFIED" />
-                    <button type="submit" class="btn btn-primary btn-sm">Setujui (Verify)</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Setujui</button>
                   </form>
                 <?php endif; ?>
 
                 <?php if ($acc['verification_status'] !== 'REJECTED'): ?>
-                  <button type="button" class="btn btn-danger-outline btn-sm"
+                  <button type="button" class="btn btn-reject btn-sm"
                           onclick="openRejectUserModal(<?= (int)$acc['user_id'] ?>, '<?= e(addslashes($acc['org_name'])) ?>')">
                     Tolak
                   </button>
@@ -81,7 +87,7 @@ $accounts = db_fetch_all(
                   <?= csrf_field() ?>
                   <input type="hidden" name="action" value="toggle_active" />
                   <input type="hidden" name="user_id" value="<?= (int)$acc['user_id'] ?>" />
-                  <button type="submit" class="btn btn-outline btn-sm">
+                  <button type="submit" class="btn btn-light btn-sm">
                     <?= (int)$acc['is_active'] === 1 ? 'Nonaktifkan' : 'Aktifkan' ?>
                   </button>
                 </form>

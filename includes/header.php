@@ -12,18 +12,19 @@ $csrfTokenValue = function_exists('csrf_token') ? csrf_token() : '';
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#081F5C" />
+  <meta name="theme-color" content="#FBFCFF" />
   <meta name="csrf-token" content="<?= e($csrfTokenValue) ?>" />
   <title><?= e($pageTitle) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Lato:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/style.css" />
 </head>
 <body class="<?= e($bodyClass) ?>">
+<a class="skip-link" href="#konten">Langsung ke konten</a>
 <?php if ($flash): ?>
-  <div class="toast-stack" id="flashToastStack">
-    <div class="toast toast-<?= e($flash['type']) ?>" role="alert">
+  <div class="toast-stack" id="flashToastStack" aria-live="polite">
+    <div class="toast toast-<?= e($flash['type']) ?>" role="status">
       <span><?= e($flash['message']) ?></span>
       <button type="button" class="toast-close" onclick="this.parentElement.remove()" aria-label="Tutup">&times;</button>
     </div>

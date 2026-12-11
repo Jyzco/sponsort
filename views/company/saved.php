@@ -21,35 +21,38 @@ $savedEvents = db_fetch_all(
 
 <div class="page-head">
   <div>
-    <h1>Event Tersimpan (Privat)</h1>
-    <p class="muted small mb-0">Bookmark pribadi Anda. Event Organizer tidak menerima notifikasi saat Anda menyimpan Event.</p>
+    <h1>Event tersimpan</h1>
+    <p>Hanya kamu yang bisa melihat daftar ini. EO tidak diberi tahu saat kamu menyimpannya.</p>
   </div>
-  <a href="company.php?tab=discover" class="btn btn-primary btn-sm">Cari Event Lain</a>
+  <a href="company.php?tab=discover" class="btn btn-light"><?= icon('search', 20) ?>Cari Event</a>
 </div>
 
 <?php if (empty($savedEvents)): ?>
   <div class="card empty-state">
-    <h3>Belum Ada Event Tersimpan</h3>
-    <p class="muted small mb-0">Gunakan ikon bintang pada direktori Event untuk menyimpan peluang menarik.</p>
+    <span class="empty-icon"><?= icon('bookmark', 86) ?></span>
+    <h2>Belum ada Event tersimpan</h2>
+    <p>Tekan ikon simpan di hasil pencarian supaya Event mudah dibuka lagi.</p>
+    <a href="company.php?tab=discover" class="btn btn-primary btn-empty">Cari Event</a>
   </div>
 <?php else: ?>
-  <div class="grid-3">
+  <div class="result-list">
     <?php foreach ($savedEvents as $ev): ?>
-      <div class="card entity-card">
-        <div class="space-between align-start gap-8">
-          <span class="pill pill-info pill-xs"><?= e($ev['sponsorship_mode']) ?></span>
-          <button type="button" class="btn-icon-pill" title="Hapus dari tersimpan"
-                  onclick="toggleSaveAjax(this, 'toggle_save_event', 'event_id', <?= (int)$ev['event_id'] ?>, true)">
-            &#9733;
-          </button>
+      <article class="result-row is-event">
+        <div class="result-who">
+          <?= date_stack($ev['start_date']) ?>
+          <div class="list-row-main">
+            <h3><a href="company.php?tab=discover&amp;event_id=<?= (int)$ev['event_id'] ?>" style="color:inherit"><?= e($ev['name']) ?></a></h3>
+            <p><?= e($ev['eo_name']) ?> · <?= e($ev['location']) ?></p>
+          </div>
         </div>
-        <h3 class="mt-8 mb-0"><?= e($ev['name']) ?></h3>
-        <div class="small muted mt-4"><?= e($ev['eo_name']) ?> &middot; <?= e($ev['location']) ?></div>
-        <div class="small muted mt-4"><?= format_date_id($ev['start_date']) ?> &middot; <?= format_rupiah($ev['funding_target']) ?></div>
-        <p class="small muted mt-8"><?= e(mb_strimwidth($ev['description'], 0, 110, '...')) ?></p>
-        <div class="small muted">Disimpan <?= format_date_id($ev['saved_at']) ?></div>
-        <a href="company.php?tab=discover&event_id=<?= (int)$ev['event_id'] ?>" class="btn btn-primary btn-sm w-full mt-12">Lihat Detail &amp; I'm Interested</a>
-      </div>
+        <div class="result-meta"><b><?= format_rupiah($ev['funding_target']) ?></b><?= number_format((int)$ev['estimated_attendees'], 0, ',', '.') ?> peserta</div>
+        <div class="result-meta"><b>Disimpan</b><?= e(format_date_id($ev['saved_at'])) ?></div>
+        <div class="result-actions">
+          <button type="button" class="btn-icon-pill" aria-pressed="true" aria-label="Hapus <?= e($ev['name']) ?> dari tersimpan"
+                  onclick="toggleSaveAjax(this, 'toggle_save_event', 'event_id', <?= (int)$ev['event_id'] ?>, true)"><?= icon('bookmark', 20) ?></button>
+          <a href="company.php?tab=discover&amp;event_id=<?= (int)$ev['event_id'] ?>" class="btn btn-primary btn-sm">Lihat Event</a>
+        </div>
+      </article>
     <?php endforeach; ?>
   </div>
 <?php endif; ?>

@@ -52,7 +52,7 @@ usort($scoredEvents, fn($a, $b) => $b['match_score'] <=> $a['match_score']);
 $recommended = array_slice($scoredEvents, 0, 3);
 
 $incomingProposals = db_fetch_all(
-    'SELECT p.*, e.name AS event_name, e.location AS event_location, eo.name AS eo_name
+    'SELECT p.*, e.name AS event_name, e.location AS event_location, eo.name AS eo_name, eo.logo_ref AS eo_logo
      FROM proposal p
      JOIN event e ON e.event_id = p.event_id
      JOIN event_organizer eo ON eo.user_id = e.eo_id
@@ -62,126 +62,165 @@ $incomingProposals = db_fetch_all(
     'i',
     [$uid]
 );
+$savedEvents = db_fetch_all(
+    'SELECT v.event_id, v.name, v.start_date, v.location, v.eo_name
+     FROM saved_event s JOIN v_event_discovery v ON v.event_id = s.event_id
+     WHERE s.company_id = ? ORDER BY v.start_date ASC LIMIT 4',
+    'i',
+    [$uid]
+);
+$totalIncoming = array_sum($propCounts);
+
+$followUps = [];
+foreach ($incomingProposals as $ip) {
+    if ($ip['status'] === 'NEW') {
+        $followUps[] = ['icon' => 'inbox', 'title' => 'Proposal baru dari ' . $ip['eo_name'], 'sub' => $ip['event_name'] . ' · ' . format_rupiah($ip['requested_amount']), 'url' => 'company.php?tab=proposals&id=' . (int)$ip['proposal_id']];
+    }
+}
+foreach ($reminders as $rm) {
+    $followUps[] = ['icon' => 'clock', 'title' => 'Ditinjau ' . (int)$rm['days_in_review'] . ' hari: ' . $rm['eo_name'], 'sub' => $rm['event_name'] . ' · beri keputusan', 'url' => 'company.php?tab=proposals&id=' . (int)$rm['proposal_id']];
+}
+if ($completion['percent'] < 100) {
+    $followUps[] = ['icon' => 'user', 'title' => 'Lengkapi profil (' . $completion['percent'] . '%)', 'sub' => 'Belum diisi: ' . implode(', ', $completion['missing']), 'url' => 'company.php?tab=profile'];
+}
+$followUps = array_slice($followUps, 0, 4);
 ?>
 
-<div class="page-head">
-  <div>
-    <h1>Halo, <?= e($user['name']) ?></h1>
-    <p class="muted small mb-0">Ringkasan proposal masuk, rekomendasi event paling selaras dengan profil brand Anda, dan ruang diskusi.</p>
-  </div>
-  <div class="row gap-8 wrap">
-    <a href="company.php?tab=discover" class="btn btn-primary btn-sm">Jelajahi Semua Event</a>
-    <a href="company.php?tab=proposals" class="btn btn-outline btn-sm">Tinjau Proposal Masuk</a>
-  </div>
+<div class="page-head search-head">
+  <h1>Halo, <?= e($user['name']) ?></h1>
+  <form method="get" action="company.php" class="search-pill" role="search">
+    <input type="hidden" name="tab" value="discover" />
+    <label for="qDash" class="sr-only">Cari Event</label>
+    <input type="search" id="qDash" name="q" placeholder="Cari Event, kota, atau kategori" />
+    <button type="submit" aria-label="Cari"><?= icon('search', 22) ?></button>
+  </form>
 </div>
 
-<?php if ($completion['percent'] < 100): ?>
-  <div class="alert-banner alert-info mb-16">
-    <div>
-      <strong>Kelengkapan Profil <?= $completion['percent'] ?>%</strong> — Lengkapi <?= e(implode(', ', $completion['missing'])) ?> agar EO lebih mudah mengenal brand Anda.
-    </div>
-    <a href="company.php?tab=profile" class="btn btn-outline btn-sm">Lengkapi Profil</a>
-  </div>
-<?php endif; ?>
+<div class="row-540">
+  <section class="focus-card" aria-labelledby="judulTindak">
+    <h2 id="judulTindak"><?= $followUps ? 'Perlu ditinjau' : 'Semua proposal sudah dijawab' ?></h2>
+    <?php if ($followUps): ?>
+      <p><?= count($followUps) ?> hal menunggu keputusan kamu.</p>
+      <div class="stack" style="gap:8px">
+        <?php foreach ($followUps as $f): ?>
+          <a class="follow-row" href="<?= e($f['url']) ?>">
+            <?= icon($f['icon'], 22) ?>
+            <div><b><?= e($f['title']) ?></b><span><?= e($f['sub']) ?></span></div>
+            <?= icon('chevron-right', 20) ?>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php else: ?>
+      <p>Cari Event yang cocok dengan target audiens brand kamu.</p>
+      <a href="company.php?tab=discover" class="btn btn-on-blue">Cari Event</a>
+    <?php endif; ?>
+  </section>
 
-<?php if (!empty($reminders)): ?>
-  <div class="alert-banner alert-warn mb-16">
-    <div>
-      <strong>Pengingat Tinjauan (30+ Hari):</strong> Ada <?= count($reminders) ?> proposal berstatus <code>IN_REVIEW</code> lebih dari 30 hari:
-      <?php foreach ($reminders as $rm): ?>
-        <a href="company.php?tab=proposals&id=<?= (int)$rm['proposal_id'] ?>" class="strong text-primary"><?= e($rm['event_name']) ?> (<?= (int)$rm['days_in_review'] ?> hari)</a>
+  <section class="card" aria-labelledby="judulMasuk">
+    <div class="card-head">
+      <div>
+        <h2 id="judulMasuk">Proposal masuk</h2>
+        <p class="muted"><?= $totalIncoming ?> proposal dari Event Organizer.</p>
+      </div>
+      <a href="company.php?tab=proposals" class="btn btn-light btn-sm">Lihat Semua</a>
+    </div>
+    <div class="status-numbers">
+      <?php foreach ([['NEW', 'new', 'Baru', 'Belum kamu buka'], ['IN_REVIEW', 'review', 'Ditinjau', 'Sedang kamu nilai'], ['ACCEPTED', 'accepted', 'Diterima', 'Lanjut ke Diskusi'], ['REJECTED', 'rejected', 'Ditolak', 'Diskusi ditutup']] as [$st, $cls, $lbl, $mean]): ?>
+        <a class="status-num is-<?= $cls ?>" href="company.php?tab=proposals&amp;status=<?= $st ?>">
+          <span class="status-num-label"><?= $lbl ?></span>
+          <b><?= (int)$propCounts[$st] ?></b>
+          <small><?= $mean ?></small>
+        </a>
       <?php endforeach; ?>
     </div>
-    <a href="report.php?type=unresponded" target="_blank" class="btn btn-outline btn-sm">Lihat Daftar</a>
-  </div>
-<?php endif; ?>
-
-<div class="grid-4 mb-24">
-  <div class="card stat-card">
-    <div class="small muted">Proposal Baru (NEW)</div>
-    <div class="stat-num"><?= $propCounts['NEW'] ?></div>
-    <div class="small muted">Menunggu dibuka</div>
-  </div>
-  <div class="card stat-card">
-    <div class="small muted">Sedang Ditinjau (IN_REVIEW)</div>
-    <div class="stat-num"><?= $propCounts['IN_REVIEW'] ?></div>
-    <div class="small muted">Siap diputuskan Accept/Reject</div>
-  </div>
-  <div class="card stat-card">
-    <div class="small muted">Disetujui (ACCEPTED)</div>
-    <div class="stat-num"><?= $propCounts['ACCEPTED'] ?></div>
-    <div class="small muted"><?= $propCounts['REJECTED'] ?> ditolak</div>
-  </div>
-  <div class="card stat-card">
-    <div class="small muted">Event Tersimpan (Privat)</div>
-    <div class="stat-num"><?= (int)($savedRow['cnt'] ?? 0) ?></div>
-    <div class="small muted">Bookmark pribadi Anda</div>
-  </div>
+    <p class="note mb-0">Accept berarti setuju melanjutkan pembicaraan, bukan kontrak.</p>
+  </section>
 </div>
 
-<div class="card mb-24">
-  <div class="space-between mb-12">
-    <div>
-      <h3 class="mb-0">Rekomendasi Event untuk <?= e($user['name']) ?></h3>
-      <span class="small muted">Dihitung otomatis dari kecocokan kategori event, target audiens, dan kota dengan preferensi Anda.</span>
-    </div>
-    <a href="company.php?tab=discover" class="btn btn-outline btn-sm">Lihat Semua &rarr;</a>
-  </div>
-  <div class="grid-3">
-    <?php foreach ($recommended as $ev): ?>
-      <div class="card card-soft">
-        <div class="space-between gap-8">
-          <span class="pill pill-accepted pill-xs"><?= (int)$ev['match_score'] ?>% Match</span>
-          <span class="pill pill-info pill-xs"><?= e($ev['sponsorship_mode']) ?></span>
-        </div>
-        <h3 class="mt-8 mb-0"><?= e($ev['name']) ?></h3>
-        <div class="small muted mt-4"><?= e($ev['eo_name']) ?> &middot; <?= e($ev['location']) ?></div>
-        <div class="small muted mt-4"><?= format_date_id($ev['start_date']) ?> &middot; Target <?= format_rupiah($ev['funding_target']) ?></div>
-        <div class="small mt-8"><span class="pill pill-sdg pill-xs"><?= e($ev['sdg_goal']) ?></span></div>
-        <a href="company.php?tab=discover&event_id=<?= (int)$ev['event_id'] ?>" class="btn btn-primary btn-sm w-full mt-12">Lihat Detail Event</a>
+<div class="row-540">
+  <section class="card" aria-labelledby="judulCocok">
+    <div class="card-head">
+      <div>
+        <h2 id="judulCocok">Event yang cocok</h2>
+        <p class="muted">Diurutkan dari minat sponsorship dan kota kamu.</p>
       </div>
-    <?php endforeach; ?>
-  </div>
+      <a href="company.php?tab=discover" class="btn btn-light btn-sm">Cari Event</a>
+    </div>
+    <?php if (empty($recommended)): ?>
+      <div class="empty-state">
+        <span class="empty-icon"><?= icon('calendar', 74) ?></span>
+        <h3>Belum ada Event</h3>
+        <p>Event yang dipublikasikan EO terverifikasi muncul di sini.</p>
+      </div>
+    <?php else: ?>
+      <div class="list-rows">
+        <?php foreach ($recommended as $ev): ?>
+          <a class="list-row" href="company.php?tab=discover&amp;event_id=<?= (int)$ev['event_id'] ?>">
+            <?= date_stack($ev['start_date']) ?>
+            <?= event_thumb('sm') ?>
+            <div class="list-row-main"><b><?= e($ev['name']) ?></b><span><?= e($ev['eo_name']) ?> · <?= e($ev['location']) ?></span></div>
+            <span class="pill pill-info pill-xs"><?= (int)$ev['match_score'] ?>% cocok</span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
+
+  <section class="card" aria-labelledby="judulSimpan">
+    <div class="card-head">
+      <div>
+        <h2 id="judulSimpan">Event tersimpan</h2>
+        <p class="muted"><?= (int)($savedRow['cnt'] ?? 0) ?> Event. Hanya kamu yang bisa melihat daftar ini.</p>
+      </div>
+      <a href="company.php?tab=saved" class="btn btn-light btn-sm">Lihat Semua</a>
+    </div>
+    <?php if (empty($savedEvents)): ?>
+      <div class="empty-state">
+        <span class="empty-icon"><?= icon('bookmark', 74) ?></span>
+        <h3>Belum ada Event tersimpan</h3>
+        <p>Simpan Event yang menarik supaya mudah dibuka lagi.</p>
+        <a href="company.php?tab=discover" class="btn btn-primary btn-empty">Cari Event</a>
+      </div>
+    <?php else: ?>
+      <div class="list-rows">
+        <?php foreach ($savedEvents as $sv): ?>
+          <a class="list-row" href="company.php?tab=discover&amp;event_id=<?= (int)$sv['event_id'] ?>">
+            <?= date_stack($sv['start_date']) ?>
+            <div class="list-row-main"><b><?= e($sv['name']) ?></b><span><?= e($sv['eo_name']) ?> · <?= e($sv['location']) ?></span></div>
+            <?= icon('chevron-right', 20, 'muted') ?>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
 </div>
 
-<div class="card">
-  <div class="space-between mb-12">
-    <h3 class="mb-0">Proposal Masuk Terbaru</h3>
-    <a href="company.php?tab=proposals" class="btn btn-outline btn-sm">Kelola Semua Proposal</a>
+<section class="card" aria-labelledby="judulTerbaru">
+  <div class="card-head">
+    <div>
+      <h2 id="judulTerbaru">Proposal terbaru</h2>
+      <p class="muted">Membuka PDF mengubah status Baru menjadi Ditinjau.</p>
+    </div>
+    <div class="row gap-8 wrap">
+      <a href="report.php?type=unresponded" target="_blank" rel="noopener" class="btn btn-light btn-sm"><?= icon('printer', 18) ?>Cetak Belum Direspons</a>
+      <a href="company.php?tab=proposals" class="btn btn-light btn-sm">Lihat Semua</a>
+    </div>
   </div>
   <?php if (empty($incomingProposals)): ?>
-    <p class="muted small mb-0">Belum ada proposal masuk dari Event Organizer.</p>
+    <div class="empty-state">
+      <span class="empty-icon"><?= icon('inbox', 74) ?></span>
+      <h3>Belum ada proposal masuk</h3>
+      <p>Proposal dari Event Organizer akan muncul di sini.</p>
+    </div>
   <?php else: ?>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Event &amp; Penyelenggara</th>
-            <th>Nominal Diajukan</th>
-            <th>Status</th>
-            <th>Dikirim</th>
-            <th class="text-right">Aksi</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($incomingProposals as $p): $b = proposal_status_badge($p['status']); ?>
-            <tr>
-              <td>
-                <strong><?= e($p['event_name']) ?></strong>
-                <div class="small muted"><?= e($p['eo_name']) ?> &middot; <?= e($p['event_location']) ?></div>
-              </td>
-              <td class="mono"><?= format_rupiah($p['requested_amount']) ?></td>
-              <td><span class="pill <?= e($b['class']) ?> pill-xs"><?= e($b['label']) ?></span></td>
-              <td class="small muted"><?= format_date_id($p['sent_at']) ?></td>
-              <td class="text-right">
-                <a href="company.php?tab=proposals&id=<?= (int)$p['proposal_id'] ?>" class="btn btn-primary btn-sm">
-                  <?= $p['status'] === 'NEW' ? 'Buka & Tinjau' : 'Detail' ?>
-                </a>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
+    <div class="list-rows">
+      <?php foreach ($incomingProposals as $p): ?>
+        <a class="list-row" href="company.php?tab=proposals&amp;id=<?= (int)$p['proposal_id'] ?>">
+          <?= entity_avatar($p['eo_name'], $p['eo_logo'] ?? null) ?>
+          <div class="list-row-main"><b><?= e($p['event_name']) ?></b><span><?= e($p['eo_name']) ?> · <?= format_rupiah($p['requested_amount']) ?></span></div>
+          <div class="list-row-end"><span class="small muted hide-sm"><?= e(format_date_id($p['sent_at'])) ?></span><?= status_badge($p['status']) ?></div>
+        </a>
+      <?php endforeach; ?>
     </div>
   <?php endif; ?>
-</div>
+</section>

@@ -19,21 +19,21 @@ $bodyClass = 'report-body';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<div class="report-container">
+<main class="report-container" id="konten">
   <div class="report-toolbar no-print">
-    <a href="<?= e(role_workspace_url($role)) ?>" class="btn btn-outline btn-sm">&larr; Kembali ke Workspace</a>
-    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Cetak / Simpan PDF</button>
+    <a href="<?= e(role_workspace_url($role)) ?>" class="btn btn-light btn-sm"><?= icon('arrow-left', 18) ?>Kembali ke Workspace</a>
+    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()"><?= icon('printer', 18) ?>Cetak / Simpan PDF</button>
   </div>
 
   <div class="report-sheet">
     <div class="report-header">
       <div>
-        <strong style="font-size:20px;color:#081F5C">SponSort.</strong>
-        <div class="small muted">Platform Digital Pencarian &amp; Pengajuan Sponsorship</div>
+        <?= brand_logo('index.php') ?>
+        <div class="small muted mt-4">Platform pencarian dan pengajuan sponsorship</div>
       </div>
       <div class="text-right small muted">
         <div>Dicetak: <?= format_date_id(date('Y-m-d H:i:s'), true) ?></div>
-        <div class="mono">Oleh: <?= e($user['name']) ?> (<?= e($role) ?>)</div>
+        <div>Oleh: <?= e($user['name']) ?> (<?= $role === 'COMPANY' ? 'Company' : ($role === 'ADMIN' ? 'Admin' : 'EO') ?>)</div>
       </div>
     </div>
 
@@ -58,21 +58,21 @@ require __DIR__ . '/includes/header.php';
     ?>
       <div class="alert-banner alert-danger">Laporan tidak ditemukan atau Anda tidak berwenang mengakses dokumen ini.</div>
     <?php else: ?>
-      <h2 class="mt-16">
+      <h1 class="report-title">
         <?= $type === 'agreement_summary' ? 'Berita Acara Ringkasan Kesepakatan Sponsorship' : 'Bukti Pengajuan Proposal Sponsorship' ?>
-      </h2>
+      </h1>
       <p class="small muted">Nomor Referensi Proposal: <span class="mono">#PROP-<?= str_pad((string)$prop['proposal_id'], 5, '0', STR_PAD_LEFT) ?></span></p>
 
-      <table class="data-table mt-14">
+      <table class="data-table report-kv mt-14">
         <tbody>
-          <tr><th style="width:240px">Nama Event</th><td><strong><?= e($prop['event_name']) ?></strong></td></tr>
+          <tr><th>Nama Event</th><td><strong><?= e($prop['event_name']) ?></strong></td></tr>
           <tr><th>Tanggal &amp; Kota Event</th><td><?= format_date_id($prop['start_date']) ?> s.d. <?= format_date_id($prop['end_date']) ?> &middot; <?= e($prop['event_location']) ?></td></tr>
           <tr><th>Fokus SDG &amp; Mode</th><td><?= e($prop['sdg_goal']) ?> &middot; <?= e($prop['sponsorship_mode']) ?> MODE</td></tr>
           <tr><th>Event Organizer (Pengirim)</th><td><?= e($prop['eo_name']) ?> (<?= e($prop['eo_location']) ?>)</td></tr>
           <tr><th>Perusahaan (Penerima)</th><td><?= e($prop['company_name']) ?> &mdash; <?= e($prop['industry_name']) ?> (<?= e($prop['company_location']) ?>)</td></tr>
           <tr><th>Nominal Pengajuan</th><td class="mono"><strong><?= format_rupiah($prop['requested_amount']) ?></strong></td></tr>
           <tr><th>Dokumen Proposal PDF</th><td class="mono"><?= e($prop['document_name']) ?></td></tr>
-          <tr><th>Status Terkini</th><td><strong><?= e($prop['status']) ?></strong></td></tr>
+          <tr><th>Status terkini</th><td><?= status_badge($prop['status']) ?></td></tr>
           <tr><th>Waktu Pengiriman</th><td><?= format_date_id($prop['sent_at'], true) ?></td></tr>
           <tr><th>Waktu Dibuka Company</th><td><?= $prop['opened_at'] ? format_date_id($prop['opened_at'], true) : 'Belum dibuka' ?></td></tr>
           <?php if ($prop['responded_at']): ?>
@@ -110,12 +110,12 @@ require __DIR__ . '/includes/header.php';
           );
       }
     ?>
-      <h2 class="mt-16">Laporan Proposal Belum Direspons (NEW / IN_REVIEW)</h2>
+      <h1 class="report-title">Laporan Proposal Belum Direspons (Baru dan Ditinjau)</h1>
       <p class="small muted">Daftar proposal aktif yang belum memperoleh keputusan akhir <code>ACCEPTED</code> atau <code>REJECTED</code>.</p>
       <?php if (empty($rows)): ?>
         <p class="muted mt-14">Seluruh proposal sudah mendapatkan respons final.</p>
       <?php else: ?>
-        <table class="data-table mt-14">
+        <div class="table-wrap"><table class="data-table mt-14">
           <thead>
             <tr>
               <th>Ref</th>
@@ -140,10 +140,10 @@ require __DIR__ . '/includes/header.php';
               </tr>
             <?php endforeach; ?>
           </tbody>
-        </table>
+        </table></div>
       <?php endif; ?>
     <?php endif; ?>
   </div>
-</div>
+</main>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

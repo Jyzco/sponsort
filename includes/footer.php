@@ -1,6 +1,6 @@
 <?php
 /**
- * Reusable SponSort Footer & Modal Root
+ * Penutup halaman: menutup layout ruang kerja, modal bersama (<dialog>), dan script.
  */
 ?>
 <?php if (!empty($isWorkspace)): ?>
@@ -9,15 +9,13 @@
 </div><!-- /.app-shell -->
 <?php endif; ?>
 
-<div class="modal-backdrop hidden" id="appModal" role="dialog" aria-modal="true">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 id="appModalTitle">Detail</h3>
-      <button type="button" class="btn-icon" onclick="closeAppModal()" aria-label="Tutup">&times;</button>
-    </div>
-    <div class="modal-body" id="appModalBody"></div>
+<dialog class="modal" id="appModal" aria-labelledby="appModalTitle">
+  <button type="button" class="btn-icon modal-close" onclick="closeAppModal()" aria-label="Tutup"><?= icon('x', 20) ?></button>
+  <div class="modal-head">
+    <h2 id="appModalTitle">Detail</h2>
   </div>
-</div>
+  <div class="modal-body" id="appModalBody"></div>
+</dialog>
 
 <script src="assets/js/app.js"></script>
 </body>

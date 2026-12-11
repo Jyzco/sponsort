@@ -27,8 +27,8 @@ foreach ($tableGroups as $grpTables) {
 
 <div class="page-head">
   <div>
-    <h1>Data Management Monitor (Physical Design)</h1>
-    <p class="muted small mb-0">Implementasi lengkap rancangan basis data relasional SponSort: <strong><?= $totalTablesCount ?> Tabel Base Relations</strong> &amp; <strong><?= count($viewNames) ?> SQL Views</strong> di MariaDB/MySQLi.</p>
+    <h1>Data management</h1>
+    <p>Isi basis data SponSort: <b><?= $totalTablesCount ?> tabel</b> dan <b><?= count($viewNames) ?> view</b>.</p>
   </div>
 </div>
 
@@ -61,7 +61,7 @@ foreach ($tableGroups as $grpTables) {
 </div>
 
 <div class="card">
-  <h3>6 SQL Views Aktif (Physical Design §5.5)</h3>
+  <h2><?= count($viewNames) ?> view aktif</h2>
   <div class="table-wrap mt-8">
     <table class="data-table">
       <thead>

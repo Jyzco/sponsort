@@ -1,7 +1,7 @@
 <?php
 /**
- * Reusable Role-Based Workspace Sidebar & Topbar
- * Expects $user (array from current_user()) and $tab (active tab string).
+ * Navigasi ruang kerja: header dengan menu pil (desktop), menu akun, dan bottom bar (mobile).
+ * Butuh $user (dari current_user()) dan $tab (tab aktif).
  */
 $role = $user['role'];
 $uid = (int)$user['user_id'];
@@ -31,114 +31,128 @@ if ($role === 'ADMIN') {
     $pendingVerifCount = (int)($pvRow['cnt'] ?? 0);
 }
 
+// Menu utama. 'bottom' => tampil di bottom bar mobile.
 $navItems = match ($role) {
     'EO' => [
-        ['id' => 'dashboard', 'label' => 'Dashboard', 'url' => 'eo.php?tab=dashboard'],
-        ['id' => 'discover', 'label' => 'Cari Company', 'url' => 'eo.php?tab=discover'],
-        ['id' => 'events', 'label' => 'Kelola Event', 'url' => 'eo.php?tab=events'],
-        ['id' => 'proposals', 'label' => 'Proposal Terkirim', 'url' => 'eo.php?tab=proposals'],
-        ['id' => 'partner_approvals', 'label' => 'Izin Partner Kami', 'url' => 'eo.php?tab=partner_approvals', 'badge' => $pendingPartnerCount],
-        ['id' => 'messages', 'label' => 'Discussion Room', 'url' => 'eo.php?tab=messages'],
-        ['id' => 'saved', 'label' => 'Company Tersimpan', 'url' => 'eo.php?tab=saved'],
-        ['id' => 'notifications', 'label' => 'Notifikasi', 'url' => 'eo.php?tab=notifications', 'badge' => $unreadNotifs],
-        ['id' => 'profile', 'label' => 'Profil & Preferensi', 'url' => 'eo.php?tab=profile'],
+        ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'dashboard', 'url' => 'eo.php?tab=dashboard', 'bottom' => true],
+        ['id' => 'events', 'label' => 'Event Saya', 'icon' => 'calendar', 'url' => 'eo.php?tab=events'],
+        ['id' => 'discover', 'label' => 'Cari Company', 'icon' => 'search', 'url' => 'eo.php?tab=discover', 'bottom' => true],
+        ['id' => 'proposals', 'label' => 'Proposal', 'icon' => 'send', 'url' => 'eo.php?tab=proposals', 'bottom' => true],
+        ['id' => 'messages', 'label' => 'Diskusi', 'icon' => 'message', 'url' => 'eo.php?tab=messages', 'bottom' => true],
+        ['id' => 'saved', 'label' => 'Tersimpan', 'icon' => 'bookmark', 'url' => 'eo.php?tab=saved'],
     ],
     'COMPANY' => [
-        ['id' => 'dashboard', 'label' => 'Dashboard', 'url' => 'company.php?tab=dashboard'],
-        ['id' => 'discover', 'label' => 'Cari Event', 'url' => 'company.php?tab=discover'],
-        ['id' => 'proposals', 'label' => 'Proposal Masuk', 'url' => 'company.php?tab=proposals'],
-        ['id' => 'messages', 'label' => 'Discussion Room', 'url' => 'company.php?tab=messages'],
-        ['id' => 'saved', 'label' => 'Event Tersimpan', 'url' => 'company.php?tab=saved'],
-        ['id' => 'notifications', 'label' => 'Notifikasi', 'url' => 'company.php?tab=notifications', 'badge' => $unreadNotifs],
-        ['id' => 'profile', 'label' => 'Profil & Partner Kami', 'url' => 'company.php?tab=profile'],
+        ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'dashboard', 'url' => 'company.php?tab=dashboard', 'bottom' => true],
+        ['id' => 'discover', 'label' => 'Cari Event', 'icon' => 'search', 'url' => 'company.php?tab=discover', 'bottom' => true],
+        ['id' => 'proposals', 'label' => 'Proposal Masuk', 'icon' => 'inbox', 'url' => 'company.php?tab=proposals', 'bottom' => true],
+        ['id' => 'messages', 'label' => 'Diskusi', 'icon' => 'message', 'url' => 'company.php?tab=messages', 'bottom' => true],
+        ['id' => 'saved', 'label' => 'Tersimpan', 'icon' => 'bookmark', 'url' => 'company.php?tab=saved'],
     ],
     default => [
-        ['id' => 'dashboard', 'label' => 'Overview Platform', 'url' => 'admin.php?tab=dashboard'],
-        ['id' => 'verifications', 'label' => 'Verifikasi Akun', 'url' => 'admin.php?tab=verifications', 'badge' => $pendingVerifCount],
-        ['id' => 'master_data', 'label' => 'Master Data Lookup', 'url' => 'admin.php?tab=master_data'],
-        ['id' => 'data_management', 'label' => 'Data Management (24 Tabel)', 'url' => 'admin.php?tab=data_management'],
+        ['id' => 'dashboard', 'label' => 'Ringkasan', 'icon' => 'dashboard', 'url' => 'admin.php?tab=dashboard', 'bottom' => true],
+        ['id' => 'verifications', 'label' => 'Verifikasi Akun', 'icon' => 'shield-check', 'url' => 'admin.php?tab=verifications', 'badge' => $pendingVerifCount, 'bottom' => true],
+        ['id' => 'master_data', 'label' => 'Master Data', 'icon' => 'sliders', 'url' => 'admin.php?tab=master_data', 'bottom' => true],
+        ['id' => 'data_management', 'label' => 'Data Management', 'icon' => 'database', 'url' => 'admin.php?tab=data_management', 'bottom' => true],
     ],
 };
+
+// Menu akun (juga berfungsi sebagai "Lainnya" di mobile)
+$base = $role === 'ADMIN' ? 'admin.php' : role_workspace_url($role);
+$accountItems = [];
+if ($role === 'EO') {
+    $accountItems[] = ['label' => 'Event Saya', 'icon' => 'calendar', 'url' => 'eo.php?tab=events', 'mobile' => true];
+    $accountItems[] = ['label' => 'Tersimpan', 'icon' => 'bookmark', 'url' => 'eo.php?tab=saved', 'mobile' => true];
+    $accountItems[] = ['label' => 'Partner Kami' . ($pendingPartnerCount > 0 ? ' (' . $pendingPartnerCount . ')' : ''), 'icon' => 'award', 'url' => 'eo.php?tab=partner_approvals'];
+}
+if ($role === 'COMPANY') {
+    $accountItems[] = ['label' => 'Tersimpan', 'icon' => 'bookmark', 'url' => 'company.php?tab=saved', 'mobile' => true];
+}
+if ($role !== 'ADMIN') {
+    $accountItems[] = ['label' => 'Edit Profil', 'icon' => 'user', 'url' => $base . '?tab=profile'];
+    $accountItems[] = ['label' => 'Notifikasi' . ($unreadNotifs > 0 ? ' (' . $unreadNotifs . ')' : ''), 'icon' => 'bell', 'url' => $base . '?tab=notifications', 'mobile' => true];
+}
+$accountItems[] = ['label' => 'Dampak SDG', 'icon' => 'leaf', 'url' => 'sdg.php'];
+$accountItems[] = ['label' => 'Halaman Utama', 'icon' => 'home', 'url' => 'index.php'];
+$accountItems[] = ['label' => 'Ganti Akun', 'icon' => 'repeat', 'url' => 'login.php'];
 
 $roleLabel = match ($role) {
     'EO' => 'Event Organizer',
-    'COMPANY' => 'Company / Sponsor',
-    'ADMIN' => 'Admin Verifikasi',
+    'COMPANY' => 'Company',
+    'ADMIN' => 'Admin',
     default => $role,
 };
-$vBadge = verification_badge($user['verification_status']);
+$accountEmail = $user['email'] ?? '';
 ?>
 <div class="app-shell">
-  <aside class="sidebar" id="appSidebar">
-    <div class="sidebar-top">
-      <a href="index.php" class="brand">
-        <span class="brand-mark">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF9F0" stroke-width="2" stroke-linecap="round"><path d="M8 12c-2 0-3.5 1.5-3.5 3.5S6 19 8 19s4-3 4-7-2-7-4-7-3.5 1.5-3.5 3.5S6 12 8 12zm8 0c2 0 3.5 1.5 3.5 3.5S18 19 16 19s-4-3-4-7 2-7 4-7 3.5 1.5 3.5 3.5S18 12 16 12z"/></svg>
-        </span>
-        <span>SponSort<span class="brand-dot">.</span></span>
-      </a>
-      <button type="button" class="mobile-only btn-icon" onclick="toggleSidebar()" aria-label="Tutup Menu">&times;</button>
-    </div>
+  <header class="topnav">
+    <div class="topnav-inner">
+      <?= brand_logo($base . ($role === 'ADMIN' ? '?tab=dashboard' : '?tab=dashboard')) ?>
 
-    <div class="sidebar-user">
-      <div class="avatar avatar-<?= e($user['avatar_color']) ?>"><?= e(initials($user['name'])) ?></div>
-      <div class="sidebar-user-meta">
-        <div class="strong truncate"><?= e($user['name']) ?></div>
-        <div class="small muted"><?= e($roleLabel) ?></div>
-        <span class="pill <?= e($vBadge['class']) ?> pill-xs mt-4"><?= e($vBadge['label']) ?></span>
-      </div>
-    </div>
+      <nav class="nav-pills" aria-label="Menu utama">
+        <?php foreach ($navItems as $item): ?>
+          <a href="<?= e($item['url']) ?>" class="nav-pill"<?= ($tab === $item['id']) ? ' aria-current="page"' : '' ?>>
+            <?= icon($item['icon'], 18) ?>
+            <span><?= e($item['label']) ?></span>
+            <?php if (!empty($item['badge'])): ?><span class="nav-badge"><?= (int)$item['badge'] ?></span><?php endif; ?>
+          </a>
+        <?php endforeach; ?>
+      </nav>
 
-    <nav class="sidebar-nav" aria-label="Navigasi Workspace">
-      <?php foreach ($navItems as $item): ?>
-        <a href="<?= e($item['url']) ?>" class="nav-link <?= ($tab === $item['id']) ? 'active' : '' ?>">
-          <span><?= e($item['label']) ?></span>
-          <?php if (!empty($item['badge'])): ?>
-            <span class="nav-badge"><?= (int)$item['badge'] ?></span>
-          <?php endif; ?>
-        </a>
-      <?php endforeach; ?>
-    </nav>
-
-    <div class="sidebar-bottom">
-      <a href="sdg.php" class="nav-link small">SDG Alignment (SDG 8 &amp; 17)</a>
-      <a href="index.php" class="nav-link small">Halaman Utama</a>
-      <a href="logout.php" class="nav-link small text-danger">Keluar (Logout)</a>
-    </div>
-  </aside>
-
-  <main class="workspace-main">
-    <header class="topbar">
-      <div class="topbar-left">
-        <button type="button" class="mobile-only btn btn-outline btn-sm" onclick="toggleSidebar()">☰ Menu</button>
-        <div class="topbar-crumb">
-          <span class="mono small muted">SPONSORT / <?= e($role) ?></span>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <a href="sdg.php" class="btn btn-outline btn-sm">Dampak SDG</a>
+      <div class="topnav-actions">
         <?php if ($role !== 'ADMIN'): ?>
-          <a href="<?= e(role_workspace_url($role)) ?>?tab=notifications" class="btn btn-outline btn-sm">
-            Notifikasi <?php if ($unreadNotifs > 0): ?><span class="nav-badge"><?= $unreadNotifs ?></span><?php endif; ?>
+          <a href="<?= e($base) ?>?tab=notifications" class="icon-link" aria-label="Notifikasi<?= $unreadNotifs > 0 ? ', ' . $unreadNotifs . ' belum dibaca' : '' ?>"<?= $tab === 'notifications' ? ' aria-current="page"' : '' ?>>
+            <?= icon('bell', 20) ?>
+            <?php if ($unreadNotifs > 0): ?><span class="count-dot" aria-hidden="true"><?= $unreadNotifs > 99 ? '99+' : $unreadNotifs ?></span><?php endif; ?>
           </a>
         <?php endif; ?>
-        <a href="login.php" class="btn btn-outline btn-sm" title="Ganti akun atau uji peran lain">Ganti Akun</a>
-      </div>
-    </header>
 
+        <details class="account">
+          <summary aria-label="Menu akun <?= e($user['name']) ?>">
+            <?= entity_avatar($user['name'], $user['profile']['logo_ref'] ?? null, '', (string)($user['avatar_color'] ?? '')) ?>
+            <span class="account-name truncate"><?= e($user['name']) ?></span>
+            <?= icon('chevron-down', 18, 'muted') ?>
+          </summary>
+          <div class="account-menu">
+            <div class="account-head">
+              <b><?= e($user['name']) ?></b>
+              <span><?= e($roleLabel) ?><?= $accountEmail !== '' ? ' · ' . e($accountEmail) : '' ?></span>
+            </div>
+            <?php foreach ($accountItems as $ai): ?>
+              <a href="<?= e($ai['url']) ?>"<?= !empty($ai['mobile']) ? ' class="mobile-only"' : '' ?>><?= icon($ai['icon'], 20) ?><span><?= e($ai['label']) ?></span></a>
+            <?php endforeach; ?>
+            <a href="logout.php" class="danger"><?= icon('log-out', 20) ?><span>Keluar</span></a>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <nav class="bottom-bar" aria-label="Menu utama">
+    <?php foreach ($navItems as $item): if (empty($item['bottom'])) continue; ?>
+      <a href="<?= e($item['url']) ?>"<?= ($tab === $item['id']) ? ' aria-current="page"' : '' ?>>
+        <?= icon($item['icon'], 20) ?>
+        <span><?= e($item['label']) ?></span>
+        <?php if (!empty($item['badge'])): ?><span class="count-dot" aria-hidden="true"><?= (int)$item['badge'] ?></span><?php endif; ?>
+      </a>
+    <?php endforeach; ?>
+  </nav>
+
+  <main class="workspace-main" id="konten">
     <div class="workspace-content">
       <?php if ($user['verification_status'] !== 'VERIFIED'): ?>
-        <div class="alert-banner alert-warn mb-16">
+        <div class="alert-banner alert-warn" role="status">
           <div>
-            <strong>Akun dalam Mode Explore (Status: <?= e($user['verification_status']) ?>)</strong>
-            <p class="small mb-0">
+            <strong><?= $user['verification_status'] === 'PENDING' ? 'Akun kamu menunggu verifikasi Admin' : 'Verifikasi akun ditolak' ?></strong>
+            <p>
               <?php if ($user['verification_status'] === 'PENDING'): ?>
-                Anda sudah dapat menjelajahi direktori publik. Fitur membuat Event, Save, kirim Proposal PDF, I'm Interested, dan Discussion Room terbuka otomatis setelah Admin memverifikasi akun Anda.
+                Kamu sudah bisa menjelajah direktori. Membuat Event, menyimpan, mengirim proposal, I'm Interested, dan Diskusi terbuka setelah akun diverifikasi.
               <?php else: ?>
-                Verifikasi akun ditolak<?= !empty($user['rejection_reason']) ? ': ' . e($user['rejection_reason']) : '.' ?> Hubungi tim Admin SponSort untuk peninjauan ulang.
+                <?= !empty($user['rejection_reason']) ? 'Alasan: ' . e($user['rejection_reason']) . '. ' : '' ?>Hubungi tim Admin SponSort untuk peninjauan ulang.
               <?php endif; ?>
             </p>
           </div>
-          <a href="login.php" class="btn btn-outline btn-sm">Uji Persetujuan via Admin</a>
+          <?php if ($role !== 'ADMIN'): ?>
+            <a href="<?= e($base) ?>?tab=profile" class="btn btn-outline btn-sm">Lengkapi Profil</a>
+          <?php endif; ?>
         </div>
       <?php endif; ?>
