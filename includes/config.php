@@ -23,6 +23,10 @@ if (!defined('DB_SSL')) define('DB_SSL', in_array(strtolower((string)(getenv('SP
 if (!defined('DB_SSL_CA')) define('DB_SSL_CA', (string)(getenv('SPONSORT_DB_SSL_CA') ?: ''));
 if (!defined('IS_VERCEL')) define('IS_VERCEL', (bool)(getenv('VERCEL') ?: getenv('VERCEL_ENV')));
 if (!defined('BLOB_READ_WRITE_TOKEN')) define('BLOB_READ_WRITE_TOKEN', (string)(getenv('BLOB_READ_WRITE_TOKEN') ?: ''));
+if (IS_VERCEL && PHP_SAPI !== 'cli') {
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+}
 
 define('ROOT_DIR', dirname(__DIR__));
 define('UPLOAD_PROPOSALS_DIR', ROOT_DIR . '/assets/uploads/proposals');

@@ -52,7 +52,29 @@ Buka browser dan kunjungi:
 
 ---
 
-## 3. Akun Demo & Pengujian
+## 3. Panduan Deployment Cloud (Vercel + Cloud MySQL)
+
+Aplikasi tetap memakai **Native PHP + MySQLi** (`vercel-php`) di Vercel dan dapat dihubungkan ke database Cloud MySQL 8.0 / MariaDB / TiDB Cloud / Aiven tanpa mengubah kode aplikasi:
+
+1. **Siapkan Cloud MySQL & Import Skema:**
+   - Buat database MySQL/MariaDB cloud (misalnya TiDB Cloud Starter atau Aiven for MySQL).
+   - Import berkas `database/sponsort_export.sql` (**24 tabel, 34 foreign key, 6 SQL views, dan data contoh**). File ini sudah bersih dari `DEFINER` dan kompatibel dengan MySQL 8.0 / MariaDB / TiDB.
+2. **Atur Environment Variables di Vercel Project Settings:**
+   - `SPONSORT_DB_HOST`: hostname server Cloud MySQL
+   - `SPONSORT_DB_PORT`: port MySQL (mis. `4000` untuk TiDB Cloud atau port layanan Aiven)
+   - `SPONSORT_DB_USER`: username database
+   - `SPONSORT_DB_PASS`: password database
+   - `SPONSORT_DB_NAME`: nama database (mis. `sponsort_db`, `defaultdb`, atau `test`)
+   - `SPONSORT_DB_SSL`: isi `1` untuk koneksi SSL/TLS
+   - `SPONSORT_DB_SSL_CA`: *(opsional)* isi sertifikat CA PEM bila ingin verifikasi CA khusus
+   - `SPONSORT_CHAT_KEY`: kunci enkripsi pesan AES-256-GCM *(sudah terpasang di Vercel)*
+   - `BLOB_READ_WRITE_TOKEN`: token store privat Vercel Blob *(sudah terpasang di Vercel)*
+3. **Redeploy di Vercel:**
+   - Setelah seluruh variabel `SPONSORT_DB_*` disimpan untuk target Production (dan Preview bila perlu), jalankan **Redeploy** pada dashboard Vercel agar runtime PHP langsung terhubung ke Cloud MySQL.
+
+---
+
+## 4. Akun Demo & Pengujian
 
 Seluruh akun demo di bawah ini tersedia setelah meng-import `database/sponsort_export.sql`, menggunakan password yang sama (`password123`), dan dapat langsung dicoba melalui tombol **atau coba akun demo** di halaman `login.php`:
 
@@ -67,7 +89,7 @@ Seluruh akun demo di bawah ini tersedia setelah meng-import `database/sponsort_e
 
 ---
 
-## 4. Fitur Utama & Kesesuaian Teknologi
+## 5. Fitur Utama & Kesesuaian Teknologi
 
 ### A. 6 Core Features + Admin
 1. **Event Management (CRUD lengkap di `eo.php`):** Membuat (`INSERT`), membaca (`SELECT`), mengubah (`UPDATE`), mempublikasikan, dan menghapus (`DELETE`) event dengan pemeriksaan kepemilikan `eo_id`.
@@ -92,7 +114,7 @@ Seluruh akun demo di bawah ini tersedia setelah meng-import `database/sponsort_e
 
 ---
 
-## 5. Struktur Folder
+## 6. Struktur Folder
 
 ```text
 SPONSORT/
@@ -108,8 +130,11 @@ SPONSORT/
 ├── sdg.php
 ├── report.php
 ├── README.md
+├── vercel.json
+├── .vercelignore
 ├── api/
-│   └── action.php
+│   ├── action.php
+│   └── router.php
 ├── assets/
 │   ├── asset-image/
 │   ├── css/
