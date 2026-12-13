@@ -1,85 +1,84 @@
 <?php
-/**
- * EO Dashboard View (Physical Design T11 + Proposal Status & Viewed Indicators)
- */
+
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 $completion = calculate_profile_completion($user['profile']);
 
 $evStats = db_fetch_one(
-    'SELECT
+  'SELECT
        COUNT(*) AS total_events,
        SUM(event_status = "PUBLISHED") AS published_events,
        SUM(event_status = "PUBLISHED" AND end_date >= CURDATE()) AS active_upcoming
      FROM event WHERE eo_id = ?',
-    'i',
-    [$uid]
+  'i',
+  [$uid]
 );
 
 $propSummaryRows = db_fetch_all(
-    'SELECT status, SUM(total_count) AS cnt FROM v_proposal_summary WHERE eo_id = ? GROUP BY status',
-    'i',
-    [$uid]
+  'SELECT status, SUM(total_count) AS cnt FROM v_proposal_summary WHERE eo_id = ? GROUP BY status',
+  'i',
+  [$uid]
 );
 $propCounts = ['NEW' => 0, 'IN_REVIEW' => 0, 'ACCEPTED' => 0, 'REJECTED' => 0];
 foreach ($propSummaryRows as $r) {
-    $propCounts[$r['status']] = (int)$r['cnt'];
+  $propCounts[$r['status']] = (int)$r['cnt'];
 }
 $totalProps = array_sum($propCounts);
 
 $savedCmpRow = db_fetch_one('SELECT COUNT(*) AS cnt FROM saved_company WHERE eo_id = ?', 'i', [$uid]);
 $pendingPartnerRow = db_fetch_one(
-    'SELECT COUNT(*) AS cnt FROM partner_display_approval a
+  'SELECT COUNT(*) AS cnt FROM partner_display_approval a
      JOIN proposal p ON p.proposal_id = a.proposal_id
      JOIN event e ON e.event_id = p.event_id
      WHERE e.eo_id = ? AND a.status = "PENDING"',
-    'i',
-    [$uid]
+  'i',
+  [$uid]
 );
 
 $recentProposals = db_fetch_all(
-    'SELECT p.*, e.name AS event_name, cmp.name AS company_name, cmp.location AS company_location, cmp.logo_ref AS company_logo
+  'SELECT p.*, e.name AS event_name, cmp.name AS company_name, cmp.location AS company_location, cmp.logo_ref AS company_logo
      FROM proposal p
      JOIN event e ON e.event_id = p.event_id
      JOIN company cmp ON cmp.user_id = p.company_id
      WHERE e.eo_id = ?
      ORDER BY p.sent_at DESC
      LIMIT 6',
-    'i',
-    [$uid]
+  'i',
+  [$uid]
 );
 
 $reminders = db_fetch_all('SELECT * FROM v_reminder_candidates WHERE eo_id = ?', 'i', [$uid]);
 
 $activeEvents = db_fetch_all(
-    'SELECT e.event_id, e.name, e.start_date, e.location,
+  'SELECT e.event_id, e.name, e.start_date, e.location, e.cover_ref,
             (SELECT COUNT(*) FROM proposal p WHERE p.event_id = e.event_id) AS prop_count
      FROM event e
      WHERE e.eo_id = ? AND e.event_status = "PUBLISHED" AND e.end_date >= CURDATE()
      ORDER BY e.start_date ASC LIMIT 4',
-    'i',
-    [$uid]
+  'i',
+  [$uid]
 );
 
 $savedCompanies = db_fetch_all(
-    'SELECT c.user_id, c.name, c.location, c.logo_ref, i.name AS industry
+  'SELECT c.user_id, c.name, c.location, c.logo_ref, i.name AS industry
      FROM saved_company s
      JOIN company c ON c.user_id = s.company_id
      JOIN industry i ON i.industry_id = c.industry_id
      WHERE s.eo_id = ? ORDER BY s.saved_at DESC LIMIT 4',
-    'i',
-    [$uid]
+  'i',
+  [$uid]
 );
 
 $interestConvs = db_fetch_all(
-    'SELECT cv.conversation_id, e.name AS event_name, c.name AS company_name
+  'SELECT cv.conversation_id, e.name AS event_name, c.name AS company_name
      FROM conversation cv
      JOIN event e ON e.event_id = cv.event_id
      JOIN company c ON c.user_id = cv.company_id
      WHERE e.eo_id = ? AND cv.source = "INTEREST" AND cv.state = "OPEN"
        AND NOT EXISTS (SELECT 1 FROM message m WHERE m.conversation_id = cv.conversation_id AND m.sender_id = ?)
      ORDER BY cv.created_at DESC LIMIT 2',
-    'ii',
-    [$uid, $uid]
+  'ii',
+  [$uid, $uid]
 );
 ?>
 
@@ -97,16 +96,16 @@ $interestConvs = db_fetch_all(
 <?php
 $followUps = [];
 if ($completion['percent'] < 100) {
-    $followUps[] = ['icon' => 'user', 'title' => 'Lengkapi profil (' . $completion['percent'] . '%)', 'sub' => 'Belum diisi: ' . implode(', ', $completion['missing']), 'url' => 'eo.php?tab=profile'];
+  $followUps[] = ['icon' => 'user', 'title' => 'Lengkapi profil (' . $completion['percent'] . '%)', 'sub' => 'Belum diisi: ' . implode(', ', $completion['missing']), 'url' => 'eo.php?tab=profile'];
 }
 if ((int)($pendingPartnerRow['cnt'] ?? 0) > 0) {
-    $followUps[] = ['icon' => 'award', 'title' => (int)$pendingPartnerRow['cnt'] . ' permintaan Partner Kami', 'sub' => 'Company menunggu izin menampilkan Event kamu', 'url' => 'eo.php?tab=partner_approvals'];
+  $followUps[] = ['icon' => 'award', 'title' => (int)$pendingPartnerRow['cnt'] . ' permintaan Partner Kami', 'sub' => 'Company menunggu izin menampilkan Event kamu', 'url' => 'eo.php?tab=partner_approvals'];
 }
 foreach ($reminders as $rm) {
-    $followUps[] = ['icon' => 'clock', 'title' => 'Ditinjau ' . (int)$rm['days_in_review'] . ' hari: ' . $rm['company_name'], 'sub' => $rm['event_name'] . ' · sapa lewat Diskusi', 'url' => 'eo.php?tab=proposals&id=' . (int)$rm['proposal_id']];
+  $followUps[] = ['icon' => 'clock', 'title' => 'Ditinjau ' . (int)$rm['days_in_review'] . ' hari: ' . $rm['company_name'], 'sub' => $rm['event_name'] . ' · sapa lewat Diskusi', 'url' => 'eo.php?tab=proposals&id=' . (int)$rm['proposal_id']];
 }
 foreach ($interestConvs as $ic) {
-    $followUps[] = ['icon' => 'message', 'title' => $ic['company_name'] . ' tertarik', 'sub' => $ic['event_name'] . ' · balas di Diskusi', 'url' => 'eo.php?tab=messages&conv=' . (int)$ic['conversation_id']];
+  $followUps[] = ['icon' => 'message', 'title' => $ic['company_name'] . ' tertarik', 'sub' => $ic['event_name'] . ' · balas di Diskusi', 'url' => 'eo.php?tab=messages&conv=' . (int)$ic['conversation_id']];
 }
 $followUps = array_slice($followUps, 0, 4);
 ?>
@@ -173,7 +172,7 @@ $followUps = array_slice($followUps, 0, 4);
         <?php foreach ($activeEvents as $ev): ?>
           <a class="list-row" href="eo.php?tab=events&amp;edit=<?= (int)$ev['event_id'] ?>">
             <?= date_stack($ev['start_date']) ?>
-            <?= event_thumb('sm') ?>
+            <?= event_thumb('sm', $ev) ?>
             <div class="list-row-main"><b><?= e($ev['name']) ?></b><span><?= e($ev['location']) ?> · <?= (int)$ev['prop_count'] ?> proposal</span></div>
             <?= icon('chevron-right', 20, 'muted') ?>
           </a>

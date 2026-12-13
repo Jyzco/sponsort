@@ -1,7 +1,4 @@
 <?php
-/**
- * Event Organizer (EO) Workspace Controller
- */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
@@ -13,7 +10,10 @@ if (!in_array($tab, $allowedTabs, true)) {
     $tab = 'dashboard';
 }
 
-// Handle EO-specific POST actions before HTML output
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    redirect_with_flash('eo.php?tab=' . $tab, 'danger', 'File yang diunggah terlalu besar. Ukuran foto Event maksimal 5 MB.');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !in_array($tab, ['profile', 'notifications'], true)) {
     require_csrf();
     $action = $_POST['action'] ?? '';
@@ -57,52 +57,126 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !in_array($tab, ['profile', 'notifi
                 throw new RuntimeException('Pilih minimal 1 kategori event dan 1 target audiens.');
             }
 
-            db_transaction(function () use (
-                $eventId, $uid, $name, $startDate, $endDate, $location, $description, $mode,
-                $funding, $attendees, $spType, $benefits, $requirements, $criteria, $sdgGoal,
-                $evStatus, $picName, $picContact, $showContact, $catIds, $audIds
-            ) {
-                if ($eventId > 0) {
-                    $own = db_fetch_one('SELECT event_id FROM event WHERE event_id = ? AND eo_id = ?', 'ii', [$eventId, $uid]);
-                    if (!$own) throw new RuntimeException('Event tidak ditemukan atau bukan milik Anda.');
-                    db_exec(
-                        'UPDATE event SET name=?, start_date=?, end_date=?, location=?, description=?, sponsorship_mode=?, funding_target=?, estimated_attendees=?, sponsorship_type=?, benefits=?, requirements=?, event_criteria=?, sdg_goal=?, event_status=?, pic_name=?, pic_contact=?, show_contact=? WHERE event_id=? AND eo_id=?',
-                        'ssssssiisssssssssii',
-                        [
-                            $name, $startDate, $endDate, $location, $description, $mode,
-                            $funding, $attendees, $spType ?: null, $benefits ?: null,
-                            $requirements ?: null, $criteria ?: null, $sdgGoal, $evStatus,
-                            $picName ?: null, $picContact ?: null, $showContact, $eventId, $uid
-                        ]
-                    );
-                    db_exec('DELETE FROM event_event_category WHERE event_id = ?', 'i', [$eventId]);
-                    db_exec('DELETE FROM event_target_audience WHERE event_id = ?', 'i', [$eventId]);
-                } else {
-                    $eventId = db_insert(
-                        'INSERT INTO event (eo_id, name, start_date, end_date, location, description, sponsorship_mode, funding_target, estimated_attendees, sponsorship_type, benefits, requirements, event_criteria, sdg_goal, event_status, pic_name, pic_contact, show_contact, created_at)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-                        'issssssiissssssssi',
-                        [
-                            $uid, $name, $startDate, $endDate, $location, $description, $mode,
-                            $funding, $attendees, $spType ?: null, $benefits ?: null,
-                            $requirements ?: null, $criteria ?: null, $sdgGoal, $evStatus,
-                            $picName ?: null, $picContact ?: null, $showContact
-                        ]
-                    );
-                }
-                foreach ($catIds as $cid) {
-                    db_exec('INSERT INTO event_event_category (event_id, category_id) VALUES (?, ?)', 'ii', [$eventId, $cid]);
-                }
-                foreach ($audIds as $aid) {
-                    db_exec('INSERT INTO event_target_audience (event_id, audience_id) VALUES (?, ?)', 'ii', [$eventId, $aid]);
-                }
-            });
+            // Foto Event opsional: unggah baru, pertahankan yang lama, atau hapus.
+            $oldCover = null;
+            if ($eventId > 0) {
+                $ownRow = db_fetch_one('SELECT cover_ref FROM event WHERE event_id = ? AND eo_id = ?', 'ii', [$eventId, $uid]);
+                if (!$ownRow) throw new RuntimeException('Event tidak ditemukan atau bukan milik Anda.');
+                $oldCover = $ownRow['cover_ref'] ?: null;
+            }
+            $coverRef = $oldCover;
+            $newCover = null;
+            if (!empty($_FILES['event_cover']['name'])) {
+                $newCover = handle_event_cover_upload($_FILES['event_cover']);
+                $coverRef = $newCover;
+            } elseif (!empty($_POST['remove_cover'])) {
+                $coverRef = null;
+            }
+
+            try {
+                db_transaction(function () use (
+                    $eventId,
+                    $coverRef,
+                    $uid,
+                    $name,
+                    $startDate,
+                    $endDate,
+                    $location,
+                    $description,
+                    $mode,
+                    $funding,
+                    $attendees,
+                    $spType,
+                    $benefits,
+                    $requirements,
+                    $criteria,
+                    $sdgGoal,
+                    $evStatus,
+                    $picName,
+                    $picContact,
+                    $showContact,
+                    $catIds,
+                    $audIds
+                ) {
+                    if ($eventId > 0) {
+                        $own = db_fetch_one('SELECT event_id FROM event WHERE event_id = ? AND eo_id = ?', 'ii', [$eventId, $uid]);
+                        if (!$own) throw new RuntimeException('Event tidak ditemukan atau bukan milik Anda.');
+                        db_exec(
+                            'UPDATE event SET name=?, start_date=?, end_date=?, location=?, description=?, cover_ref=?, sponsorship_mode=?, funding_target=?, estimated_attendees=?, sponsorship_type=?, benefits=?, requirements=?, event_criteria=?, sdg_goal=?, event_status=?, pic_name=?, pic_contact=?, show_contact=? WHERE event_id=? AND eo_id=?',
+                            'sssssssiisssssssssii',
+                            [
+                                $name,
+                                $startDate,
+                                $endDate,
+                                $location,
+                                $description,
+                                $coverRef,
+                                $mode,
+                                $funding,
+                                $attendees,
+                                $spType ?: null,
+                                $benefits ?: null,
+                                $requirements ?: null,
+                                $criteria ?: null,
+                                $sdgGoal,
+                                $evStatus,
+                                $picName ?: null,
+                                $picContact ?: null,
+                                $showContact,
+                                $eventId,
+                                $uid
+                            ]
+                        );
+                        db_exec('DELETE FROM event_event_category WHERE event_id = ?', 'i', [$eventId]);
+                        db_exec('DELETE FROM event_target_audience WHERE event_id = ?', 'i', [$eventId]);
+                    } else {
+                        $eventId = db_insert(
+                            'INSERT INTO event (eo_id, name, start_date, end_date, location, description, cover_ref, sponsorship_mode, funding_target, estimated_attendees, sponsorship_type, benefits, requirements, event_criteria, sdg_goal, event_status, pic_name, pic_contact, show_contact, created_at)
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                            'isssssssiissssssssi',
+                            [
+                                $uid,
+                                $name,
+                                $startDate,
+                                $endDate,
+                                $location,
+                                $description,
+                                $coverRef,
+                                $mode,
+                                $funding,
+                                $attendees,
+                                $spType ?: null,
+                                $benefits ?: null,
+                                $requirements ?: null,
+                                $criteria ?: null,
+                                $sdgGoal,
+                                $evStatus,
+                                $picName ?: null,
+                                $picContact ?: null,
+                                $showContact
+                            ]
+                        );
+                    }
+                    foreach ($catIds as $cid) {
+                        db_exec('INSERT INTO event_event_category (event_id, category_id) VALUES (?, ?)', 'ii', [$eventId, $cid]);
+                    }
+                    foreach ($audIds as $aid) {
+                        db_exec('INSERT INTO event_target_audience (event_id, audience_id) VALUES (?, ?)', 'ii', [$eventId, $aid]);
+                    }
+                });
+            } catch (Throwable $saveError) {
+                delete_event_cover_file($newCover);
+                throw $saveError;
+            }
+            if ($oldCover !== null && $oldCover !== $coverRef) {
+                delete_event_cover_file($oldCover);
+            }
             redirect_with_flash('eo.php?tab=events', 'success', $eventId > 0 ? 'Data Event berhasil disimpan.' : 'Event baru berhasil dibuat.');
         }
 
         if ($action === 'delete_event') {
             $eventId = (int)($_POST['event_id'] ?? 0);
-            $own = db_fetch_one('SELECT event_id FROM event WHERE event_id = ? AND eo_id = ?', 'ii', [$eventId, $uid]);
+            $own = db_fetch_one('SELECT event_id, cover_ref FROM event WHERE event_id = ? AND eo_id = ?', 'ii', [$eventId, $uid]);
             if (!$own) throw new RuntimeException('Event tidak ditemukan.');
             $hasRef = db_fetch_one(
                 'SELECT
@@ -115,6 +189,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !in_array($tab, ['profile', 'notifi
                 throw new RuntimeException('Event yang sudah memiliki proposal atau percakapan tidak dapat dihapus (ubah status ke CLOSED).');
             }
             db_exec('DELETE FROM event WHERE event_id = ? AND eo_id = ?', 'ii', [$eventId, $uid]);
+            delete_event_cover_file($own['cover_ref'] ?? null);
             redirect_with_flash('eo.php?tab=events', 'success', 'Event berhasil dihapus.');
         }
 

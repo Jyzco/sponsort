@@ -336,5 +336,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 359px) {
   .nav-inner { padding: 0 10px 0 14px; gap: 8px; }
   .logo { font-size: 18px; gap: 8px; }
-  .btn-nav { padding: 0 16px; }
+  .btn-nav { padding: 0 14px; font-size: 15px; }
+  .logo-mark { width: 30px; height: 30px; }
 }

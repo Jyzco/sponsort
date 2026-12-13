@@ -247,7 +247,7 @@ C07 tidak diberi gambar kecil Event karena judul halaman dan pratinjau PDF sudah
 
 ### Kolom unggah
 
-- **E03 Buat/edit Event:** kolom "Foto sampul" setelah Deskripsi. Desktop: pratinjau 192 × 108 di kiri, tombol "Ganti Foto" dan teks bantuan di kanan. Mobile: pratinjau selebar form × 170, tombol selebar form di bawahnya.
+- **E03 Buat/edit Event:** kolom "Foto sampul" setelah Deskripsi. Desktop: pratinjau 192 × 108 di kiri, tombol "Ganti Foto" dan teks bantuan di kanan. Mobile: pratinjau selebar form × 170, tombol selebar form di bawahnya. Kosong: kotak garis putus-putus `app-blue-soft` dengan ikon upload di tengah. Foto Event opsional dan tanpa ukuran minimum, maks. 5 MB; Event tanpa foto memakai ikon kalender. Foto contoh pustaka hanya untuk Event data contoh (keputusan pengguna 11 Des 2026).
 - **E14 · C10 Edit profil:** bagian baru "Foto" setelah Logo, berisi Foto sampul (pratinjau 320 × 180 di desktop) dan Galeri kegiatan (3 kotak). Kotak kosong memakai `app-blue-soft` dengan ikon `image-plus` dan teks "Tambah foto" (mobile hanya ikon).
 - **Format:** JPG, PNG, atau WEBP, maks. 5 MB. Sampul min. 1600×900, galeri opsional dan maks. 3 foto.
 - Tombol memakai `V2 Button/light teks` (`QYPSz`), sama dengan "Ganti Logo".

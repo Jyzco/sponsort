@@ -1,7 +1,4 @@
 <?php
-/**
- * Company / Brand Sponsor Workspace Controller
- */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
@@ -13,7 +10,6 @@ if (!in_array($tab, $allowedTabs, true)) {
     $tab = 'dashboard';
 }
 
-// Handle Company-specific POST actions before HTML output
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !in_array($tab, ['profile', 'notifications'], true)) {
     require_csrf();
     $action = $_POST['action'] ?? '';

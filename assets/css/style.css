@@ -733,7 +733,7 @@ dialog.modal::backdrop { background: var(--app-overlay); }
 /* Detail Event (C03): di mobile kartu aksi tampil tepat setelah judul */
 @media (max-width: 1199px) { .detail-layout .detail-side { order: -1; } }
 .focus-card textarea { background: var(--app-surface); border-color: transparent; color: var(--app-ink); }
-@media (min-width: 1200px) { .result-row.is-event { grid-template-columns: minmax(0, 2fr) 150px minmax(0, 1fr) 190px; } }
+@media (min-width: 1200px) { .result-row.is-event { grid-template-columns: minmax(0, 2.4fr) 140px minmax(0, 1fr) 190px; } }
 
 /* Halaman Dampak SDG */
 .sdg-page { padding-bottom: 64px; }
@@ -756,3 +756,50 @@ dialog.modal::backdrop { background: var(--app-overlay); }
   .chat-layout:not(.has-active) .chat-room-card { display: none; }
   .chat-layout.has-active .chat-back { display: inline-grid; }
 }
+
+/* Foto dari Pustaka foto v2 (DESIGN.md: Foto dan gambar) */
+.thumb.has-photo { overflow: hidden; background: var(--app-blue-soft); }
+.thumb.has-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-lg.has-photo { width: 96px; height: 72px; }
+.profile-hero.has-cover { position: relative; isolation: isolate; min-height: 300px; justify-content: flex-end; overflow: hidden; background: var(--app-ink); }
+.profile-hero.has-cover .cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.profile-hero.has-cover::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(27, 34, 51, 0.4) 0%, rgba(27, 34, 51, 0.9) 100%); }
+@media (min-width: 768px) {
+  .profile-hero.has-cover { justify-content: space-between; align-items: flex-end; }
+  .profile-hero.has-cover::before { background: linear-gradient(180deg, rgba(27, 34, 51, 0) 20%, rgba(27, 34, 51, 0.85) 100%); }
+}
+.profile-hero.has-cover p { color: rgba(255, 255, 255, 0.86); }
+.gallery { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.gallery img { width: 220px; height: 165px; flex: none; object-fit: cover; border-radius: 16px; scroll-snap-align: start; background: var(--app-blue-soft); }
+@media (min-width: 768px) { .gallery { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; } .gallery img { width: 100%; height: 200px; border-radius: 20px; } }
+.event-cover { width: 100%; height: 220px; object-fit: cover; border-radius: var(--radius-card); background: var(--app-blue-soft); }
+@media (min-width: 768px) { .event-cover { height: 320px; } }
+
+/* E03 Foto Event (opsional): kotak unggah dengan ikon di tengah, lalu pratinjau setelah dipilih */
+.cover-upload { display: flex; flex-direction: column; gap: 12px; }
+.cover-drop {
+  position: relative; display: grid; place-items: center; width: 100%; height: 170px;
+  border: 2px dashed var(--app-blue); border-radius: var(--radius-control); background: var(--app-blue-soft);
+  color: var(--app-blue); cursor: pointer; overflow: hidden; transition: background-color 160ms ease, border-color 160ms ease;
+}
+.cover-drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover-drop-empty { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-pill); background: var(--app-surface); }
+.cover-drop.has-image { border-style: solid; border-color: var(--app-line); background: var(--app-soft); }
+.cover-drop.is-dragging { background: var(--app-soft); border-style: solid; }
+.cover-drop.has-error { border-color: var(--app-danger-line); }
+@media (hover: hover) { .cover-drop:not(.has-image):hover { background: var(--app-soft); } }
+.cover-upload-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cover-upload-actions { display: flex; flex-direction: column; gap: 8px; }
+.cover-upload-actions .btn { width: 100%; }
+.cover-upload-actions [hidden] { display: none; }
+.field-error { font-size: 14px; color: var(--app-rejected); }
+.field-error[hidden], .cover-drop [hidden] { display: none; }
+@media (min-width: 768px) {
+  .cover-upload { flex-direction: row; align-items: center; gap: 20px; }
+  .cover-drop { width: 192px; height: 108px; flex: none; }
+  .cover-drop-empty { width: 48px; height: 48px; }
+  .cover-upload-actions { flex-direction: row; flex-wrap: wrap; }
+  .cover-upload-actions .btn { width: auto; }
+}
+.cover-field { position: relative; }
+.cover-field input[type="file"].sr-only { position: absolute; left: 0; top: 0; width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; border: 0; opacity: 0; overflow: hidden; }

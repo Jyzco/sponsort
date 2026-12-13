@@ -1,15 +1,13 @@
 <?php
-/**
- * Shared Discussion / Negotiation Room View (EO & Company)
- * Messages are stored AES-256-GCM encrypted in DB and decrypted only for authorized participants.
- */
+
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 $role = $user['role'];
 $baseUrl = role_workspace_url($role);
 
 $whereParty = $role === 'COMPANY' ? 'c.company_id = ?' : 'e.eo_id = ?';
 $conversations = db_fetch_all(
-    "SELECT c.*, e.name AS event_name, e.location AS event_location, e.start_date, e.eo_id,
+  "SELECT c.*, e.name AS event_name, e.location AS event_location, e.start_date, e.eo_id,
             eo.name AS eo_name, eo.avatar_color AS eo_color, eo.logo_ref AS eo_logo,
             cmp.name AS company_name, cmp.avatar_color AS cmp_color, cmp.logo_ref AS cmp_logo,
             p.status AS proposal_status,
@@ -21,44 +19,44 @@ $conversations = db_fetch_all(
      LEFT JOIN proposal p ON p.proposal_id = c.proposal_id
      WHERE $whereParty
      ORDER BY FIELD(c.state, 'OPEN', 'CLOSED'), c.created_at DESC",
-    'i',
-    [$uid]
+  'i',
+  [$uid]
 );
 
 $activeConvId = (int)($_GET['conv'] ?? 0);
 if ($activeConvId === 0 && !empty($conversations)) {
-    $activeConvId = (int)$conversations[0]['conversation_id'];
+  $activeConvId = (int)$conversations[0]['conversation_id'];
 }
 
 $activeConv = null;
 foreach ($conversations as $cv) {
-    if ((int)$cv['conversation_id'] === $activeConvId) {
-        $activeConv = $cv;
-        break;
-    }
+  if ((int)$cv['conversation_id'] === $activeConvId) {
+    $activeConv = $cv;
+    break;
+  }
 }
 
 $messages = [];
 if ($activeConv) {
-    $rawMsgs = db_fetch_all(
-        'SELECT message_id, sender_id, body, sent_at
+  $rawMsgs = db_fetch_all(
+    'SELECT message_id, sender_id, body, sent_at
          FROM message
          WHERE conversation_id = ?
          ORDER BY sent_at ASC, message_id ASC',
-        'i',
-        [(int)$activeConv['conversation_id']]
-    );
-    foreach ($rawMsgs as $rm) {
-        $sid = (int)$rm['sender_id'];
-        $messages[] = [
-            'message_id' => (int)$rm['message_id'],
-            'sender_id' => $sid,
-            'sender_name' => $sid === (int)$activeConv['company_id'] ? $activeConv['company_name'] : $activeConv['eo_name'],
-            'is_me' => $sid === $uid,
-            'body' => decrypt_chat_body($rm['body'], (int)$activeConv['conversation_id']),
-            'sent_at' => format_date_id($rm['sent_at'], true),
-        ];
-    }
+    'i',
+    [(int)$activeConv['conversation_id']]
+  );
+  foreach ($rawMsgs as $rm) {
+    $sid = (int)$rm['sender_id'];
+    $messages[] = [
+      'message_id' => (int)$rm['message_id'],
+      'sender_id' => $sid,
+      'sender_name' => $sid === (int)$activeConv['company_id'] ? $activeConv['company_name'] : $activeConv['eo_name'],
+      'is_me' => $sid === $uid,
+      'body' => decrypt_chat_body($rm['body'], (int)$activeConv['conversation_id']),
+      'sent_at' => format_date_id($rm['sent_at'], true),
+    ];
+  }
 }
 ?>
 
@@ -74,8 +72,8 @@ if ($activeConv) {
     <span class="empty-icon"><?= icon('message', 86) ?></span>
     <h2>Belum ada diskusi</h2>
     <p><?= $role === 'COMPANY'
-        ? 'Tekan I\'m Interested di halaman Event, atau buka proposal masuk, untuk memulai percakapan.'
-        : 'Diskusi dimulai saat Company menekan I\'m Interested atau menerima proposal kamu.' ?></p>
+          ? 'Tekan I\'m Interested di halaman Event, atau buka proposal masuk, untuk memulai percakapan.'
+          : 'Diskusi dimulai saat Company menekan I\'m Interested atau menerima proposal kamu.' ?></p>
     <a href="<?= e($baseUrl) ?>?tab=discover" class="btn btn-primary btn-empty"><?= $role === 'COMPANY' ? 'Cari Event' : 'Cari Company' ?></a>
   </div>
 <?php else: ?>
@@ -87,7 +85,7 @@ if ($activeConv) {
         $isSelected = $activeConv && (int)$cv['conversation_id'] === (int)$activeConv['conversation_id'];
         $closed = $cv['state'] !== 'OPEN';
       ?>
-        <a href="<?= e($baseUrl) ?>?tab=messages&amp;conv=<?= (int)$cv['conversation_id'] ?>" class="chat-thread-item"<?= $isSelected ? ' aria-current="page"' : '' ?>>
+        <a href="<?= e($baseUrl) ?>?tab=messages&amp;conv=<?= (int)$cv['conversation_id'] ?>" class="chat-thread-item" <?= $isSelected ? ' aria-current="page"' : '' ?>>
           <span class="<?= $closed ? 'is-closed' : '' ?>"><?= entity_avatar($partnerName, $partnerLogo) ?></span>
           <div class="list-row-main">
             <b class="truncate" style="display:block"><?= e($partnerName) ?></b>
@@ -122,8 +120,8 @@ if ($activeConv) {
         <div class="chat-lock"><?= icon('lock', 16) ?>Pesan terenkripsi. Admin tidak bisa membaca isi percakapan.</div>
 
         <div class="chat-messages" id="chatMessagesBox" aria-live="polite"
-             data-conv-id="<?= (int)$activeConv['conversation_id'] ?>"
-             data-last-id="<?= !empty($messages) ? (int)end($messages)['message_id'] : 0 ?>">
+          data-conv-id="<?= (int)$activeConv['conversation_id'] ?>"
+          data-last-id="<?= !empty($messages) ? (int)end($messages)['message_id'] : 0 ?>">
           <?php if (empty($messages)): ?>
             <div class="empty-state" style="margin:auto">
               <span class="empty-icon"><?= icon('message', 74) ?></span>

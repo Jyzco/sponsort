@@ -1,9 +1,6 @@
 <?php
-/**
- * Admin Platform Overview (Privacy-First: Metadata & Analytics only, NO chat content)
- */
 $kpi = db_fetch_one(
-    'SELECT
+  'SELECT
        (SELECT COUNT(*) FROM user_account WHERE role = "EO") AS total_eo,
        (SELECT COUNT(*) FROM user_account WHERE role = "COMPANY") AS total_cmp,
        (SELECT COUNT(*) FROM user_account WHERE verification_status = "PENDING") AS pending_users,
@@ -15,12 +12,12 @@ $kpi = db_fetch_one(
 );
 
 $sdgStats = db_fetch_all(
-    'SELECT sdg_goal, COUNT(*) AS cnt, COALESCE(SUM(funding_target), 0) AS total_target
+  'SELECT sdg_goal, COUNT(*) AS cnt, COALESCE(SUM(funding_target), 0) AS total_target
      FROM event GROUP BY sdg_goal ORDER BY cnt DESC'
 );
 
 $rejectAnalytics = db_fetch_all(
-    'SELECT rr.label, COUNT(*) AS cnt
+  'SELECT rr.label, COUNT(*) AS cnt
      FROM proposal p
      JOIN response_reason rr ON rr.reason_id = p.response_reason_id
      WHERE p.status = "REJECTED"

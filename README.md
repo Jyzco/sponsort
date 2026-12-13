@@ -1,61 +1,147 @@
-# SponSort — Platform Digital Pencarian dan Pengajuan Sponsorship
+# SponSort: Platform Digital Pencarian dan Pengajuan Sponsorship
 
-**Sort The SponSort and Make It Short.**  
-Platform B2B berbasis **PHP Native (tanpa framework)** dan **MySQLi (MariaDB/MySQL)** yang mempertemukan **Event Organizer (EO)** dan **Perusahaan / Brand Sponsor** secara terstruktur, transparan, dan aman.
+**Sort The SponSort and Make It Short.**
+Aplikasi web dinamis berbasis **Native PHP (tanpa framework)** dan **MySQLi (MariaDB/MySQL)** untuk mempertemukan **Event Organizer (EO)** dan **Company / Brand Sponsor** secara terstruktur, transparan, dan terukur.
 
 ---
 
-## Akun Demo Siap Login
+## 1. Kebutuhan Software & Ekstensi PHP
 
-Seluruh akun demo menggunakan kata sandi **`password123`** (di-hash dengan `PASSWORD_BCRYPT`), dan dapat diakses langsung lewat tombol **Login Cepat** di halaman `login.php`:
+Aplikasi dirancang untuk berjalan langsung secara lokal menggunakan **XAMPP** tanpa `npm install`, Composer, atau Docker.
 
-| Peran | Organisasi / Brand | Email | Password | Status & Deskripsi |
+| Komponen | Keterangan |
+|---|---|
+| Environment | XAMPP (Apache + MariaDB/MySQL + phpMyAdmin) |
+| PHP | PHP 8.2+ |
+| Database | MariaDB 10.4+ / MySQL |
+| Ekstensi PHP Wajib | `mysqli`, `mysqlnd`, `mbstring`, `openssl`, `fileinfo` |
+
+---
+
+## 2. Panduan Instalasi Lokal (XAMPP)
+
+### A. Lokasi Folder Proyek
+Ekstrak folder `SPONSORT/` ke dalam direktori `htdocs` XAMPP Anda:
+- **Windows:** `C:\xampp\htdocs\SPONSORT\`
+- **macOS:** `/Applications/XAMPP/xamppfiles/htdocs/SPONSORT/`
+
+### B. Jalankan Server & Import Database
+1. Buka **XAMPP Control Panel / XAMPP Manager**, lalu jalankan **Apache** dan **MySQL**.
+2. Buka **phpMyAdmin** di browser (`http://localhost/phpmyadmin`).
+3. Pilih menu **Import**, lalu pilih berkas:
+   `database/sponsort_export.sql`
+4. Klik **Import / Go** untuk membuat database `sponsort_db` beserta seluruh 24 tabel, 6 SQL views, kolom `cover_ref`, dan data contoh.
+
+> **Peringatan Penting Database:**
+> Jangan menjalankan `database/sponsort.sql` (berisi `DROP DATABASE`) atau `database/seed.php` (berisi `TRUNCATE TABLE`) pada database yang sudah memiliki data aktif karena keduanya akan menghapus seluruh data sebelumnya. Untuk evaluasi atau demo awal, cukup import `database/sponsort_export.sql`.
+
+### C. Konfigurasi Lokal
+1. Periksa berkas `includes/config.local.php`. Jika belum ada, salin dari `includes/config.local.example.php`:
+   - `CHAT_ENC_KEY` sudah disesuaikan pada konfigurasi lokal demo agar pesan contoh di `database/sponsort_export.sql` dapat langsung dibaca. Untuk deployment non-lokal, ganti dengan kunci acak baru.
+2. Periksa kredensial default XAMPP pada `includes/config.php` (atau override di `includes/config.local.php` jika port/password XAMPP Anda berbeda):
+   - Host: `127.0.0.1`
+   - Port: `3306`
+   - Username: `root`
+   - Password: *(kosong)*
+   - Database: `sponsort_db`
+3. Pastikan `assets/js/app.js` tersedia dan folder `assets/uploads/` memiliki izin tulis.
+
+### D. Akses Aplikasi
+Buka browser dan kunjungi:
+- `http://localhost/SPONSORT/` (atau `http://localhost:<PORT>/SPONSORT/` jika Apache berjalan di port selain 80).
+
+---
+
+## 3. Akun Demo & Pengujian
+
+Seluruh akun demo di bawah ini tersedia setelah meng-import `database/sponsort_export.sql`, menggunakan password yang sama (`password123`), dan dapat langsung dicoba melalui tombol **atau coba akun demo** di halaman `login.php`:
+
+| Peran | Organisasi / Brand | Email | Password | Status & Cakupan |
 |---|---|---|---|---|
-| **Event Organizer (EO)** | Northstar Collective (Jakarta) | `eo@northstar.id` | `password123` | **VERIFIED** — Kelola event, cari Company, kirim proposal PDF, setujui izin Partner Kami, buka Discussion Room. |
-| **Perusahaan / Sponsor** | Verdant Labs (Jakarta) | `company@verdant.id` | `password123` | **VERIFIED** — Lihat rekomendasi event, Save privat, I'm Interested, tinjau proposal (`NEW` → `IN_REVIEW`), Accept/Reject, Partner Kami. |
-| **Admin / Moderator** | Tim Verifikasi SponSort | `admin@sponsort.id` | `password123` | **VERIFIED** — Verifikasi akun `PENDING`, kelola 6 tabel lookup master data, monitor 24 tabel & 6 SQL views. |
-| **Perusahaan (Pending)** | Soluna Foods (Surabaya) | `company@solunafoods.id` | `password123` | **PENDING** — Untuk menguji Explore Mode sebelum akun disetujui Admin. |
+| **Event Organizer (EO)** | Northstar Collective | `eo@northstar.id` | `password123` | **VERIFIED** (Kelola event CRUD, cari Company, kirim proposal PDF, setujui Partner Kami, Discussion Room) |
+| **Company / Sponsor** | Verdant Labs | `company@verdant.id` | `password123` | **VERIFIED** (Discovery event & skor rekomendasi, Save privat, I'm Interested, review/accept/reject proposal) |
+| **Admin / Moderator** | Admin SponSort | `admin@sponsort.id` | `password123` | **VERIFIED** (Verifikasi akun PENDING, aktivasi/nonaktivasi akun, kelola master data & ringkasan tabel) |
+| **Company (Pending)** | Soluna Foods | `company@solunafoods.id` | `password123` | **PENDING** (Menguji pembatasan fitur sebelum akun diverifikasi Admin) |
+
+> Catatan: Akun demo dengan password bersama hanya ditujukan untuk pengujian dan demonstrasi lokal, bukan untuk deployment publik.
 
 ---
 
-## Fitur Utama & Kesesuaian Requirement
+## 4. Fitur Utama & Kesesuaian Teknologi
 
-### 1. Kesesuaian Requirement Final Project (PPT)
-- **Backend & Database:** Pure PHP 8.2+ (tanpa framework) + **MySQLi** dengan prepared statements (`includes/db.php`).
-- **Frontend:** HTML5, CSS3 (`assets/css/style.css`), Vanilla JS (`assets/js/app.js`).
-- **Struktur Folder Jelas:**
-  - `assets/` (`css/`, `js/`, `uploads/proposals/`, `uploads/logos/`)
-  - `includes/` (`config.php`, `db.php`, `auth.php`, `helpers.php`, `header.php`, `sidebar.php`, `footer.php`)
-  - `views/` (`eo/`, `company/`, `admin/`, `shared/`)
-  - `api/` (`action.php`)
-  - `database/` (`sponsort.sql`, `seed.php`)
-- **Keamanan:** `password_hash()` bcrypt, CSRF token pada semua form & AJAX, XSS escaping `htmlspecialchars()`, otorisasi akses PDF (`file.php`), dan enkripsi **AES-256-GCM** pada isi pesan Discussion Room (`Admin` tidak dapat membaca isi chat).
-- **SDG Alignment (`sdg.php`):**
-  - **SDG 8 (Decent Work and Economic Growth):** Membuka akses pendanaan yang adil bagi event komunitas, UMKM, dan job expo kampus tanpa ketergantungan relasi pribadi.
-  - **SDG 17 (Partnerships for the Goals):** Menjembatani kemitraan terstruktur antara EO dan korporasi/CSR.
-  - Dukungan tagging **SDG 4, SDG 12, SDG 3, SDG 5** pada setiap Event.
+### A. 6 Core Features + Admin
+1. **Event Management (CRUD lengkap di `eo.php`):** Membuat (`INSERT`), membaca (`SELECT`), mengubah (`UPDATE`), mempublikasikan, dan menghapus (`DELETE`) event dengan pemeriksaan kepemilikan `eo_id`.
+2. **Sponsorship Discovery (`eo.php`, `company.php`):** Pencarian Company dan Event lengkap dengan filter dan **Rule-Based Recommendation System** (`compute_event_match_score()` di `includes/helpers.php`, berbasis kecocokan lokasi, kategori event vs minat Company, serta kelengkapan target audiens; bukan AI/ML).
+3. **Proposal Management (`eo.php`, `company.php`, `file.php`):** Unggah proposal PDF, pengajuan nominal, pelacakan lifecycle (`NEW` ke `IN_REVIEW` saat dibuka Company, lalu `ACCEPTED` atau `REJECTED` beserta alasan).
+4. **Opportunity Shortlisting (`api/action.php`):** Simpan dan hapus Event atau Company secara privat tanpa memicu notifikasi ke pihak lain.
+5. **Partnership Communication (`api/action.php`, `views/shared/messages.php`):** Tombol *I'm Interested*, Discussion Room per Event/Proposal, dan pengiriman pesan real-time polling.
+6. **Partner Display Approval (`views/eo/partner_approvals.php`):** Persetujuan eksplisit EO sebelum nama atau identitas EO ditampilkan pada daftar Partner Kami milik Company.
+7. **Admin & Moderator (`admin.php`, `views/admin/`):** Verifikasi akun baru, aktivasi/nonaktivasi user, dan pengelolaan master data lookup.
 
-### 2. Kesesuaian Data Management (`Physical Design – Sponsort.docx`)
-- **24 Base Relations (`database/sponsort.sql`):**
-  - **Akun & Profil (3):** `user_account`, `event_organizer`, `company` (super/subtype dengan composite FK `(user_id, role)`).
-  - **Preferensi Junction (4):** `company_interest`, `company_objective`, `eo_event_category`, `eo_target_audience` (validasi ≥3 & ≥2 saat onboarding/update).
-  - **Event (3):** `event` (`ck_event_dates`: `end_date >= start_date`, mode `SINGLE` / `AGGREGATE`), `event_event_category`, `event_target_audience`.
-  - **Interaksi (7):** `saved_event`, `saved_company`, `proposal` (guard lifecycle `NEW` → `IN_REVIEW` → `ACCEPTED` / `REJECTED`), `conversation` (partial-unique open interest via `open_interest_key`), `message` (AES-256-GCM), `partner_display_approval`, `notification` (XOR arc constraint `conversation_id` vs `proposal_id`).
-  - **Referensi Lookup (7):** `industry`, `organization_type`, `sponsorship_interest`, `sponsorship_objective`, `event_category`, `target_audience`, `response_reason`.
-- **6 SQL Views:** `v_event_discovery`, `v_company_discovery`, `v_eo_public_profile`, `v_company_partner_kami`, `v_proposal_summary`, `v_reminder_candidates`.
+### B. Keamanan & Validasi
+- **SQL Injection Prevention:** Seluruh query berparameter menggunakan MySQLi prepared statements (`db_query()`, `bind_param()`).
+- **Password & Session Security:** `password_hash()` (bcrypt), `password_verify()`, `session_regenerate_id(true)`, cookie `HttpOnly` dan `SameSite=Lax`.
+- **CSRF & XSS Protection:** Token CSRF pada seluruh form POST dan request POST `api/action.php`, serta output escaping `htmlspecialchars()` melalui helper `e()`.
+- **Proteksi Proposal PDF Privat:** Akses langsung ke `assets/uploads/proposals/` diblokir via `.htaccess` dan `index.php` (HTTP 403), sehingga seluruh dokumen proposal hanya dapat dibuka lewat `file.php` setelah validasi kepemilikan EO, Company tujuan, atau Admin.
+- **Enkripsi Pesan Server-Side (AES-256-GCM):** Isi pesan Discussion Room dienkripsi di server (`encrypt_chat_body()` / `decrypt_chat_body()`) dengan kunci terpisah di `includes/config.local.php`. Jika kunci tidak tersedia atau enkripsi gagal, sistem membatalkan penyimpanan tanpa fallback ke plaintext. (Enkripsi ini dilakukan di server, bukan *end-to-end encryption* di sisi klien, dan Admin dibatasi agar tidak dapat membaca isi percakapan.)
+
+### C. Penyelarasan SDG (`sdg.php`)
+- **SDG 8 (Decent Work and Economic Growth, Target 8.3):** Membuka akses pendanaan dan kemitraan yang lebih merata bagi penyelenggara event kreatif, komunitas, mahasiswa, dan UMKM tanpa bergantung semata pada relasi pribadi.
+- **SDG 17 (Partnerships for the Goals, Target 17.17):** Mendorong kemitraan strategis antara EO dan perusahaan dengan proses pengajuan proposal serta komunikasi yang transparan.
+- Halaman `sdg.php` juga menampilkan sebaran event terpublikasi per SDG (termasuk SDG 4, SDG 12, SDG 3, SDG 5) dan metrik **Total Nilai Proposal Disetujui** yang dihitung dari nominal pengajuan pada proposal berstatus `ACCEPTED`.
 
 ---
 
-## Cara Menjalankan Lokal
+## 5. Struktur Folder
 
-1. Pastikan **MariaDB / MySQL** berjalan pada `127.0.0.1:3306` (default XAMPP user `root`, password kosong).
-2. Import skema dan seed awal:
-   ```bash
-   /Applications/XAMPP/xamppfiles/bin/mysql -h 127.0.0.1 -P 3306 -u root < database/sponsort.sql
-   php database/seed.php
-   ```
-3. Jalankan PHP Built-in Server:
-   ```bash
-   php -S 127.0.0.1:8080
-   ```
-4. Buka `http://127.0.0.1:8080` di browser.
+```text
+SPONSORT/
+├── index.php
+├── login.php
+├── register.php
+├── logout.php
+├── dashboard.php
+├── eo.php
+├── company.php
+├── admin.php
+├── file.php
+├── sdg.php
+├── report.php
+├── README.md
+├── api/
+│   └── action.php
+├── assets/
+│   ├── asset-image/
+│   ├── css/
+│   ├── js/
+│   │   └── app.js
+│   └── uploads/
+│       ├── event-covers/
+│       ├── logos/
+│       └── proposals/       (dilindungi .htaccess & index.php)
+├── database/                (dilindungi .htaccess)
+│   ├── sponsort_export.sql
+│   ├── sponsort.sql
+│   ├── seed.php
+│   └── migrations/
+├── docs/
+│   ├── DESIGN.md
+│   ├── PAGES.md
+│   └── PRODUCT.md
+├── includes/                (dilindungi .htaccess)
+│   ├── config.php
+│   ├── config.local.example.php
+│   ├── config.local.php
+│   ├── db.php
+│   ├── auth.php
+│   ├── helpers.php
+│   ├── header.php
+│   ├── footer.php
+│   ├── sidebar.php
+│   └── ui.php
+└── views/
+    ├── admin/
+    ├── company/
+    ├── eo/
+    └── shared/
+```

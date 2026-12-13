@@ -1,13 +1,11 @@
 <?php
 /**
- * SponSort MySQLi Database Connection & Prepared-Statement Helpers
+ * Lapisan koneksi dan helper query database MySQLi.
+ * Seluruh query berparameter menggunakan prepared statements untuk mencegah SQL injection.
  */
-
 require_once __DIR__ . '/config.php';
 
-/**
- * Returns singleton MySQLi connection with utf8mb4 charset and strict error mode.
- */
+/** Mengembalikan koneksi singleton MySQLi dengan charset utf8mb4. */
 function db(): mysqli
 {
     static $conn = null;
@@ -21,9 +19,6 @@ function db(): mysqli
     return $conn;
 }
 
-/**
- * Executes a prepared SQL statement and returns the mysqli_stmt.
- */
 function db_query(string $sql, string $types = '', array $params = []): mysqli_stmt
 {
     $stmt = db()->prepare($sql);
@@ -34,9 +29,6 @@ function db_query(string $sql, string $types = '', array $params = []): mysqli_s
     return $stmt;
 }
 
-/**
- * Fetches all matching rows as associative arrays.
- */
 function db_fetch_all(string $sql, string $types = '', array $params = []): array
 {
     $stmt = db_query($sql, $types, $params);
@@ -46,9 +38,6 @@ function db_fetch_all(string $sql, string $types = '', array $params = []): arra
     return $rows;
 }
 
-/**
- * Fetches a single matching row or null.
- */
 function db_fetch_one(string $sql, string $types = '', array $params = []): ?array
 {
     $stmt = db_query($sql, $types, $params);
@@ -58,9 +47,6 @@ function db_fetch_one(string $sql, string $types = '', array $params = []): ?arr
     return $row ?: null;
 }
 
-/**
- * Executes an INSERT/UPDATE/DELETE statement and returns affected row count.
- */
 function db_exec(string $sql, string $types = '', array $params = []): int
 {
     $stmt = db_query($sql, $types, $params);
@@ -69,9 +55,6 @@ function db_exec(string $sql, string $types = '', array $params = []): int
     return $affected;
 }
 
-/**
- * Executes an INSERT statement and returns the auto-generated insert_id.
- */
 function db_insert(string $sql, string $types = '', array $params = []): int
 {
     $conn = db();
@@ -85,9 +68,7 @@ function db_insert(string $sql, string $types = '', array $params = []): int
     return $id;
 }
 
-/**
- * Runs a callable inside an atomic MySQLi transaction.
- */
+/** Menjalankan operasi tulis dalam transaksi database atomik (commit/rollback otomatis). */
 function db_transaction(callable $fn)
 {
     $conn = db();

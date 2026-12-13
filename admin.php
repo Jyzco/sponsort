@@ -1,7 +1,4 @@
 <?php
-/**
- * Admin Trust, Verification, Master Data & Data Management Controller
- */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 

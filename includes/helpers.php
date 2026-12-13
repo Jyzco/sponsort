@@ -1,32 +1,18 @@
 <?php
-/**
- * SponSort Shared Helper Functions:
- * Escaping, Indonesian formatting, AES-256-GCM chat encryption,
- * file uploads, PDF generator, match scoring, and flash alerts.
- */
-
 require_once __DIR__ . '/config.php';
 
-/**
- * Escapes HTML entities safely.
- */
+
 function e(?string $str): string
 {
     return htmlspecialchars((string)($str ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/**
- * Formats integer rupiah currency.
- */
 function format_rupiah(int|float|string|null $amount): string
 {
     $num = (float)($amount ?? 0);
     return 'IDR ' . number_format($num, 0, ',', '.');
 }
 
-/**
- * Formats date to Indonesian short display.
- */
 function format_date_id(?string $dateStr, bool $withTime = false): string
 {
     if (!$dateStr) {
@@ -37,8 +23,18 @@ function format_date_id(?string $dateStr, bool $withTime = false): string
         return e($dateStr);
     }
     $months = [
-        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
-        7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        1 => 'Jan',
+        2 => 'Feb',
+        3 => 'Mar',
+        4 => 'Apr',
+        5 => 'Mei',
+        6 => 'Jun',
+        7 => 'Jul',
+        8 => 'Agu',
+        9 => 'Sep',
+        10 => 'Okt',
+        11 => 'Nov',
+        12 => 'Des',
     ];
     $m = $months[(int)date('n', $ts)] ?? date('M', $ts);
     $out = date('d', $ts) . ' ' . $m . ' ' . date('Y', $ts);
@@ -48,9 +44,6 @@ function format_date_id(?string $dateStr, bool $withTime = false): string
     return $out;
 }
 
-/**
- * Returns user-friendly relative time in Indonesian.
- */
 function time_ago_id(?string $dateStr): string
 {
     if (!$dateStr) {
@@ -68,9 +61,6 @@ function time_ago_id(?string $dateStr): string
     return format_date_id($dateStr);
 }
 
-/**
- * Extracts 1-2 uppercase initials from organization/company name.
- */
 function initials(string $name): string
 {
     $parts = preg_split('/\s+/', trim($name));
@@ -80,27 +70,35 @@ function initials(string $name): string
 }
 
 /**
- * Derives key per conversation and encrypts chat body with AES-256-GCM.
+ * Mengenkripsi isi pesan Discussion Room di sisi server menggunakan AES-256-GCM.
+ * Menghentikan penyimpanan (throw RuntimeException) jika kunci belum dikonfigurasi
+ * atau proses enkripsi gagal, tanpa fallback ke plaintext.
  */
 function encrypt_chat_body(string $plaintext, int $conversationId): string
 {
+    if (CHAT_ENC_KEY === '' || !extension_loaded('openssl') || !function_exists('openssl_encrypt')) {
+        throw new RuntimeException('Konfigurasi enkripsi pesan belum aktif. Penyimpanan pesan dibatalkan.');
+    }
     $key = hash('sha256', CHAT_ENC_KEY . '|conv:' . $conversationId, true);
     $iv = random_bytes(12);
     $tag = '';
     $cipher = openssl_encrypt($plaintext, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, 'conv:' . $conversationId);
-    if ($cipher === false) {
-        return $plaintext;
+    if ($cipher === false || $tag === '') {
+        throw new RuntimeException('Gagal mengenkripsi pesan. Penyimpanan pesan dibatalkan demi keamanan.');
     }
     return 'enc:v1:' . base64_encode($iv . $tag . $cipher);
 }
 
 /**
- * Decrypts AES-256-GCM chat payload for authorized conversation participants.
+ * Mendekripsi isi pesan Discussion Room yang tersimpan dengan format AES-256-GCM (enc:v1:).
  */
 function decrypt_chat_body(string $stored, int $conversationId): string
 {
     if (!str_starts_with($stored, 'enc:v1:')) {
         return $stored;
+    }
+    if (CHAT_ENC_KEY === '' || !extension_loaded('openssl')) {
+        return '[Kunci enkripsi belum dikonfigurasi]';
     }
     $raw = base64_decode(substr($stored, 7), true);
     if ($raw === false || strlen($raw) < 28) {
@@ -114,9 +112,6 @@ function decrypt_chat_body(string $stored, int $conversationId): string
     return $plain !== false ? $plain : '[Gagal mendekripsi pesan]';
 }
 
-/**
- * Computes optional profile completion percentage (Physical Design §3.2).
- */
 function calculate_profile_completion(?array $profile): array
 {
     if (!$profile) {
@@ -148,7 +143,9 @@ function calculate_profile_completion(?array $profile): array
 }
 
 /**
- * Computes heuristic match score (0-100) between an Event and a Company's preferences.
+ * Sistem rekomendasi berbasis aturan (Rule-Based Recommendation System, bukan AI/ML).
+ * Menghitung skor kecocokan (maksimal 98) dari kesamaan lokasi, kategori event vs minat
+ * Company, serta kelengkapan data target audiens.
  */
 function compute_event_match_score(array $eventCats, array $eventAuds, string $eventLoc, array $companyInterestNames, string $companyLoc): int
 {
@@ -173,7 +170,8 @@ function compute_event_match_score(array $eventCats, array $eventAuds, string $e
 }
 
 /**
- * Validates and saves uploaded PDF proposal (max 5MB, %PDF- magic header).
+ * Memvalidasi dan menyimpan berkas proposal PDF (maks 5 MB, ekstensi .pdf, magic bytes %PDF-).
+ * Berkas disimpan dengan nama acak agar tidak dapat ditebak secara langsung.
  */
 function handle_pdf_upload(array $file): array
 {
@@ -211,9 +209,6 @@ function handle_pdf_upload(array $file): array
     ];
 }
 
-/**
- * Validates and saves uploaded organization/company logo image (max 2MB).
- */
 function handle_logo_upload(array $file): string
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
@@ -244,8 +239,54 @@ function handle_logo_upload(array $file): string
 }
 
 /**
- * Generates a valid lightweight %PDF-1.4 document on disk for seeded proposals.
+ * Foto Event opsional dari form Buat/Edit Event.
+ * Mengembalikan nama file yang disimpan di UPLOAD_EVENT_COVERS_DIR.
  */
+function handle_event_cover_upload(array $file): string
+{
+    $err = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+        throw new RuntimeException('Ukuran foto Event maksimal 5 MB.');
+    }
+    if ($err !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('Gagal mengunggah foto Event. Coba pilih ulang fotonya.');
+    }
+    if (($file['size'] ?? 0) <= 0 || $file['size'] > MAX_EVENT_COVER_BYTES) {
+        throw new RuntimeException('Ukuran foto Event maksimal 5 MB.');
+    }
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($file['tmp_name']);
+    $allowed = [
+        'image/png' => 'png',
+        'image/jpeg' => 'jpg',
+        'image/webp' => 'webp',
+    ];
+    if (!isset($allowed[$mime]) || @getimagesize($file['tmp_name']) === false) {
+        throw new RuntimeException('Foto Event harus berupa gambar JPG, PNG, atau WEBP.');
+    }
+    if (!is_dir(UPLOAD_EVENT_COVERS_DIR)) {
+        mkdir(UPLOAD_EVENT_COVERS_DIR, 0775, true);
+    }
+    $safeName = 'event-' . date('YmdHis') . '-' . bin2hex(random_bytes(5)) . '.' . $allowed[$mime];
+    if (!move_uploaded_file($file['tmp_name'], UPLOAD_EVENT_COVERS_DIR . '/' . $safeName)) {
+        throw new RuntimeException('Gagal menyimpan foto Event.');
+    }
+    return $safeName;
+}
+
+/** Hapus file foto Event lama (dipanggil setelah foto diganti, dihapus, atau Event dihapus). */
+function delete_event_cover_file(?string $ref): void
+{
+    $ref = basename((string)$ref);
+    if ($ref === '') {
+        return;
+    }
+    $path = UPLOAD_EVENT_COVERS_DIR . '/' . $ref;
+    if (is_file($path)) {
+        @unlink($path);
+    }
+}
+
 function generate_sample_pdf(string $destPath, string $eventTitle, string $eoName, string $location, string $fundingStr): void
 {
     $escPdf = static fn(string $s): string => str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], preg_replace('/[^\x20-\x7E]/', '', $s));
@@ -299,17 +340,12 @@ function generate_sample_pdf(string $destPath, string $eventTitle, string $eoNam
     file_put_contents($destPath, $pdf);
 }
 
-/**
- * Sets a one-time flash toast message in session.
- */
 function set_flash(string $type, string $message): void
 {
     $_SESSION['flash'] = ['type' => $type, 'message' => $message];
 }
 
-/**
- * Retrieves and clears flash message.
- */
+
 function get_flash(): ?array
 {
     if (empty($_SESSION['flash'])) {
@@ -320,9 +356,6 @@ function get_flash(): ?array
     return $f;
 }
 
-/**
- * Redirects safely with optional flash message.
- */
 function redirect_with_flash(string $url, string $type, string $message): never
 {
     set_flash($type, $message);
@@ -330,9 +363,7 @@ function redirect_with_flash(string $url, string $type, string $message): never
     exit;
 }
 
-/**
- * Maps proposal status to badge CSS class and Indonesian label.
- */
+
 function proposal_status_badge(string $status): array
 {
     return match ($status) {
@@ -344,9 +375,7 @@ function proposal_status_badge(string $status): array
     };
 }
 
-/**
- * Maps verification status to badge CSS class and label.
- */
+
 function verification_badge(string $status): array
 {
     return match ($status) {

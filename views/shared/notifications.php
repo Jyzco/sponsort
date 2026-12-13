@@ -1,36 +1,35 @@
 <?php
-/**
- * Shared Notification Center View (EO & Company)
- */
+
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 $baseUrl = role_workspace_url($user['role']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'mark_all_read') {
-    require_csrf();
-    db_exec('UPDATE notification SET is_read = 1 WHERE recipient_id = ? AND is_read = 0', 'i', [$uid]);
-    redirect_with_flash($baseUrl . '?tab=notifications', 'success', 'Semua notifikasi ditandai sudah dibaca.');
+  require_csrf();
+  db_exec('UPDATE notification SET is_read = 1 WHERE recipient_id = ? AND is_read = 0', 'i', [$uid]);
+  redirect_with_flash($baseUrl . '?tab=notifications', 'success', 'Semua notifikasi ditandai sudah dibaca.');
 }
 
 $notifications = db_fetch_all(
-    'SELECT * FROM notification WHERE recipient_id = ? ORDER BY created_at DESC LIMIT 60',
-    'i',
-    [$uid]
+  'SELECT * FROM notification WHERE recipient_id = ? ORDER BY created_at DESC LIMIT 60',
+  'i',
+  [$uid]
 );
 ?>
 <?php
 $unreadTotal = count(array_filter($notifications, fn($n) => (int)$n['is_read'] === 0));
 $byDay = [];
 foreach ($notifications as $n) {
-    $byDay[substr((string)$n['created_at'], 0, 10)][] = $n;
+  $byDay[substr((string)$n['created_at'], 0, 10)][] = $n;
 }
 $typeIcon = fn(string $t): string => match (true) {
-    str_contains($t, 'PARTNER') => 'award',
-    str_contains($t, 'INTEREST') => 'message',
-    str_contains($t, 'RESPONDED') => 'check',
-    str_contains($t, 'REJECT') => 'x',
-    str_contains($t, 'MESSAGE') => 'message',
-    str_contains($t, 'VERIF') => 'shield-check',
-    default => 'send',
+  str_contains($t, 'PARTNER') => 'award',
+  str_contains($t, 'INTEREST') => 'message',
+  str_contains($t, 'RESPONDED') => 'check',
+  str_contains($t, 'REJECT') => 'x',
+  str_contains($t, 'MESSAGE') => 'message',
+  str_contains($t, 'VERIF') => 'shield-check',
+  default => 'send',
 };
 $todayStr = date('Y-m-d');
 $yesterdayStr = date('Y-m-d', strtotime('-1 day'));
@@ -64,8 +63,8 @@ $yesterdayStr = date('Y-m-d', strtotime('-1 day'));
         <div class="card list-rows" style="padding:8px 20px">
           <?php foreach ($items as $n):
             $targetUrl = !empty($n['proposal_id'])
-                ? ($n['type'] === 'PARTNER_APPROVAL_REQUEST' ? 'eo.php?tab=partner_approvals' : $baseUrl . '?tab=proposals&id=' . (int)$n['proposal_id'])
-                : ($baseUrl . '?tab=messages&conv=' . (int)$n['conversation_id']);
+              ? ($n['type'] === 'PARTNER_APPROVAL_REQUEST' ? 'eo.php?tab=partner_approvals' : $baseUrl . '?tab=proposals&id=' . (int)$n['proposal_id'])
+              : ($baseUrl . '?tab=messages&conv=' . (int)$n['conversation_id']);
             $unread = (int)$n['is_read'] === 0;
           ?>
             <a class="list-row notif-row<?= $unread ? ' is-unread' : '' ?>" href="<?= e($targetUrl) ?>">

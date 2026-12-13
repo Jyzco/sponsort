@@ -1,7 +1,6 @@
 <?php
-/**
- * EO Event Manager (Create, Read, Update, Delete with Proposal Guard)
- */
+
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 $editId = (int)($_GET['edit'] ?? 0);
 $showNewForm = !empty($_GET['new']) || $editId > 0;
@@ -10,18 +9,18 @@ $editEvent = null;
 $editCats = [];
 $editAuds = [];
 if ($editId > 0) {
-    $editEvent = db_fetch_one('SELECT * FROM event WHERE event_id = ? AND eo_id = ?', 'ii', [$editId, $uid]);
-    if ($editEvent) {
-        $editCats = array_map('intval', array_column(db_fetch_all('SELECT category_id FROM event_event_category WHERE event_id = ?', 'i', [$editId]), 'category_id'));
-        $editAuds = array_map('intval', array_column(db_fetch_all('SELECT audience_id FROM event_target_audience WHERE event_id = ?', 'i', [$editId]), 'audience_id'));
-    }
+  $editEvent = db_fetch_one('SELECT * FROM event WHERE event_id = ? AND eo_id = ?', 'ii', [$editId, $uid]);
+  if ($editEvent) {
+    $editCats = array_map('intval', array_column(db_fetch_all('SELECT category_id FROM event_event_category WHERE event_id = ?', 'i', [$editId]), 'category_id'));
+    $editAuds = array_map('intval', array_column(db_fetch_all('SELECT audience_id FROM event_target_audience WHERE event_id = ?', 'i', [$editId]), 'audience_id'));
+  }
 }
 
 $categories = db_fetch_all('SELECT category_id, name FROM event_category WHERE is_active = 1 ORDER BY category_id');
 $audiences = db_fetch_all('SELECT audience_id, name FROM target_audience WHERE is_active = 1 ORDER BY audience_id');
 
 $myEvents = db_fetch_all(
-    'SELECT e.*,
+  'SELECT e.*,
             GROUP_CONCAT(DISTINCT ec.name SEPARATOR ", ") AS cat_names,
             GROUP_CONCAT(DISTINCT ta.name SEPARATOR ", ") AS aud_names,
             (SELECT COUNT(*) FROM proposal p WHERE p.event_id = e.event_id) AS prop_count
@@ -33,8 +32,8 @@ $myEvents = db_fetch_all(
      WHERE e.eo_id = ?
      GROUP BY e.event_id
      ORDER BY e.created_at DESC',
-    'i',
-    [$uid]
+  'i',
+  [$uid]
 );
 ?>
 
@@ -48,7 +47,7 @@ $myEvents = db_fetch_all(
   </div>
 
   <div class="layout-aside">
-    <form method="post" action="eo.php?tab=events" class="card" id="eventForm">
+    <form method="post" action="eo.php?tab=events" class="card" id="eventForm" enctype="multipart/form-data">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="save_event_item" />
       <input type="hidden" name="event_id" value="<?= (int)($editEvent['event_id'] ?? 0) ?>" />
@@ -63,6 +62,26 @@ $myEvents = db_fetch_all(
           <div class="field span-2">
             <label for="evDesc">Deskripsi</label>
             <textarea id="evDesc" name="description" rows="4" required placeholder="Konsep acara, agenda utama, dan nilai untuk sponsor"><?= e($editEvent['description'] ?? '') ?></textarea>
+          </div>
+          <?php $coverUrl = event_cover_upload_url($editEvent['cover_ref'] ?? null); ?>
+          <div class="field span-2 cover-field" data-cover-field data-max-bytes="<?= MAX_EVENT_COVER_BYTES ?>">
+            <label for="evCover">Foto Event <span class="muted">(opsional)</span></label>
+            <input type="file" id="evCover" name="event_cover" class="sr-only" tabindex="-1" accept="image/jpeg,image/png,image/webp" aria-describedby="evCoverHint" data-cover-input />
+            <input type="hidden" name="remove_cover" value="0" data-cover-remove-flag />
+            <div class="cover-upload">
+              <div class="cover-drop<?= $coverUrl ? ' has-image' : '' ?>" data-cover-drop>
+                <img src="<?= e($coverUrl ?? '') ?>" alt="" width="192" height="108" data-cover-preview<?= $coverUrl ? '' : ' hidden' ?> />
+                <span class="cover-drop-empty" data-cover-empty<?= $coverUrl ? ' hidden' : '' ?>><?= icon('upload', 28) ?></span>
+              </div>
+              <div class="cover-upload-side">
+                <div class="cover-upload-actions">
+                  <button type="button" class="btn btn-outline btn-sm" data-cover-pick aria-describedby="evCoverHint"><?= icon('image', 18) ?><span data-cover-pick-text><?= $coverUrl ? 'Ganti Foto' : 'Pilih Foto' ?></span></button>
+                  <button type="button" class="btn btn-danger-outline btn-sm" data-cover-remove<?= $coverUrl ? '' : ' hidden' ?>><?= icon('trash', 18) ?>Hapus Foto</button>
+                </div>
+                <span class="hint" id="evCoverHint">JPG, PNG, atau WEBP, maks. 5 MB. Tanpa foto, Event memakai ikon kalender.</span>
+                <span class="field-error" data-cover-error role="alert" hidden></span>
+              </div>
+            </div>
           </div>
           <div class="field">
             <label for="evCity">Kota</label>
@@ -180,62 +199,68 @@ $myEvents = db_fetch_all(
     <aside class="focus-card" aria-label="Tips">
       <h2>Supaya mudah ditemukan</h2>
       <p>Company mencari berdasarkan kota, kategori, dan audiens. Isi bagian itu selengkap mungkin.</p>
-      <div class="follow-row"><?= icon('check', 20) ?><div><b>Judul jelas</b><span>Sebut jenis acara dan tahunnya</span></div></div>
-      <div class="follow-row"><?= icon('check', 20) ?><div><b>Benefit konkret</b><span>Tulis bentuk eksposur yang didapat sponsor</span></div></div>
-      <div class="follow-row"><?= icon('check', 20) ?><div><b>Status Dipublikasikan</b><span>Draf tidak tampil di pencarian Company</span></div></div>
+      <div class="follow-row"><?= icon('check', 20) ?><div><b>Judul jelas</b><span>Sebut jenis acara dan tahunnya</span></div>
+      </div>
+      <div class="follow-row"><?= icon('check', 20) ?><div><b>Benefit konkret</b><span>Tulis bentuk eksposur yang didapat sponsor</span></div>
+      </div>
+      <div class="follow-row"><?= icon('check', 20) ?><div><b>Status Dipublikasikan</b><span>Draf tidak tampil di pencarian Company</span></div>
+      </div>
     </aside>
   </div>
 
 <?php else: ?>
 
-<div class="page-head">
-  <div>
-    <h1>Event saya</h1>
-    <p><?= count($myEvents) ?> Event. Event dengan proposal tidak bisa dihapus.</p>
+  <div class="page-head">
+    <div>
+      <h1>Event saya</h1>
+      <p><?= count($myEvents) ?> Event. Event dengan proposal tidak bisa dihapus.</p>
+    </div>
+    <a href="eo.php?tab=events&amp;new=1" class="btn btn-primary"><?= icon('plus', 20) ?>Buat Event</a>
   </div>
-  <a href="eo.php?tab=events&amp;new=1" class="btn btn-primary"><?= icon('plus', 20) ?>Buat Event</a>
-</div>
 
-<?php if (empty($myEvents)): ?>
-  <div class="card empty-state">
-    <span class="empty-icon"><?= icon('calendar', 86) ?></span>
-    <h2>Belum ada Event</h2>
-    <p>Buat Event pertama supaya bisa ditemukan Company dan dipakai saat mengirim proposal.</p>
-    <a href="eo.php?tab=events&amp;new=1" class="btn btn-primary btn-empty">Buat Event</a>
-  </div>
-<?php else: ?>
-  <div class="result-list">
-    <?php foreach ($myEvents as $ev): ?>
-      <article class="result-row event-row">
-        <div class="result-who">
-          <?= date_stack($ev['start_date']) ?>
-          <?= event_thumb() ?>
-          <div class="list-row-main">
-            <h3><?= e($ev['name']) ?></h3>
-            <p><?= e($ev['location']) ?> · <?= e(format_date_id($ev['start_date'])) ?>–<?= e(format_date_id($ev['end_date'])) ?></p>
+  <?php if (empty($myEvents)): ?>
+    <div class="card empty-state">
+      <span class="empty-icon"><?= icon('calendar', 86) ?></span>
+      <h2>Belum ada Event</h2>
+      <p>Buat Event pertama supaya bisa ditemukan Company dan dipakai saat mengirim proposal.</p>
+      <a href="eo.php?tab=events&amp;new=1" class="btn btn-primary btn-empty">Buat Event</a>
+    </div>
+  <?php else: ?>
+    <div class="result-list">
+      <?php foreach ($myEvents as $ev): ?>
+        <article class="result-row event-row">
+          <div class="result-who">
+            <?= date_stack($ev['start_date']) ?>
+            <?= event_thumb('', $ev) ?>
+            <div class="list-row-main">
+              <h3><?= e($ev['name']) ?></h3>
+              <p><?= e($ev['location']) ?> · <?= e(format_date_id($ev['start_date'])) ?>–<?= e(format_date_id($ev['end_date'])) ?></p>
+            </div>
           </div>
-        </div>
-        <div class="result-meta"><b><?= format_rupiah($ev['funding_target']) ?></b><?= $ev['sponsorship_mode'] === 'SINGLE' ? 'Satu sponsor utama' : 'Beberapa sponsor' ?></div>
-        <div class="result-meta"><?= status_badge($ev['event_status']) ?><div class="mt-4"><?= (int)$ev['prop_count'] ?> proposal</div></div>
-        <div class="result-actions">
-          <a href="eo.php?tab=events&amp;edit=<?= (int)$ev['event_id'] ?>" class="btn btn-light btn-sm"><?= icon('pencil', 18) ?>Edit</a>
-          <?php if ((int)$ev['prop_count'] === 0): ?>
-            <button type="button" class="btn btn-danger-outline btn-sm" data-open-dialog="hapusEvent<?= (int)$ev['event_id'] ?>">Hapus</button>
-            <dialog class="modal" id="hapusEvent<?= (int)$ev['event_id'] ?>" aria-labelledby="hapusJudul<?= (int)$ev['event_id'] ?>">
-              <div class="modal-head"><h2 id="hapusJudul<?= (int)$ev['event_id'] ?>">Hapus <?= e($ev['name']) ?>?</h2></div>
-              <p class="modal-text">Event akan hilang dari pencarian Company. Tindakan ini tidak bisa dibatalkan.</p>
-              <form method="post" action="eo.php?tab=events" class="modal-actions">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="delete_event" />
-                <input type="hidden" name="event_id" value="<?= (int)$ev['event_id'] ?>" />
-                <button type="button" class="btn btn-light" data-close-dialog>Batal</button>
-                <button type="submit" class="btn btn-danger">Hapus Event</button>
-              </form>
-            </dialog>
-          <?php endif; ?>
-        </div>
-      </article>
-    <?php endforeach; ?>
-  </div>
-<?php endif; ?>
+          <div class="result-meta"><b><?= format_rupiah($ev['funding_target']) ?></b><?= $ev['sponsorship_mode'] === 'SINGLE' ? 'Satu sponsor utama' : 'Beberapa sponsor' ?></div>
+          <div class="result-meta"><?= status_badge($ev['event_status']) ?><div class="mt-4"><?= (int)$ev['prop_count'] ?> proposal</div>
+          </div>
+          <div class="result-actions">
+            <a href="eo.php?tab=events&amp;edit=<?= (int)$ev['event_id'] ?>" class="btn btn-light btn-sm"><?= icon('pencil', 18) ?>Edit</a>
+            <?php if ((int)$ev['prop_count'] === 0): ?>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-open-dialog="hapusEvent<?= (int)$ev['event_id'] ?>">Hapus</button>
+              <dialog class="modal" id="hapusEvent<?= (int)$ev['event_id'] ?>" aria-labelledby="hapusJudul<?= (int)$ev['event_id'] ?>">
+                <div class="modal-head">
+                  <h2 id="hapusJudul<?= (int)$ev['event_id'] ?>">Hapus <?= e($ev['name']) ?>?</h2>
+                </div>
+                <p class="modal-text">Event akan hilang dari pencarian Company. Tindakan ini tidak bisa dibatalkan.</p>
+                <form method="post" action="eo.php?tab=events" class="modal-actions">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="action" value="delete_event" />
+                  <input type="hidden" name="event_id" value="<?= (int)$ev['event_id'] ?>" />
+                  <button type="button" class="btn btn-light" data-close-dialog>Batal</button>
+                  <button type="submit" class="btn btn-danger">Hapus Event</button>
+                </form>
+              </dialog>
+            <?php endif; ?>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
 <?php endif; ?>

@@ -1,7 +1,6 @@
 <?php
-/**
- * Admin Lookup Master Data Manager (7 Lookup Tables from Physical Design §2.3)
- */
+
+/** @var array<string, array{pk: string, label: string}> $lookupMap Disiapkan oleh admin.php */
 ?>
 
 <div class="page-head">

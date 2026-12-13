@@ -1,10 +1,10 @@
 <?php
 /**
- * SponSort Session Management, CSRF Protection & Role-Based Access Control
+ * Manajemen sesi, proteksi CSRF, dan otorisasi berbasis role (EO, COMPANY, ADMIN).
  */
-
 require_once __DIR__ . '/db.php';
 
+/** Memulai PHP session dengan cookie HttpOnly dan SameSite=Lax. */
 function start_secure_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -23,9 +23,7 @@ function start_secure_session(): void
 
 start_secure_session();
 
-/**
- * Returns or generates per-session CSRF token.
- */
+
 function csrf_token(): string
 {
     if (empty($_SESSION['csrf_token'])) {
@@ -34,26 +32,19 @@ function csrf_token(): string
     return $_SESSION['csrf_token'];
 }
 
-/**
- * Outputs hidden CSRF input field for HTML forms.
- */
+
 function csrf_field(): string
 {
     return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') . '">';
 }
 
-/**
- * Validates submitted CSRF token from POST or HTTP header.
- */
 function verify_csrf(?string $token = null): bool
 {
     $submitted = $token ?? ($_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
     return is_string($submitted) && isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $submitted);
 }
 
-/**
- * Terminates request with 403 if CSRF check fails.
- */
+
 function require_csrf(): void
 {
     if (!verify_csrf()) {
@@ -62,9 +53,8 @@ function require_csrf(): void
     }
 }
 
-/**
- * Logs in a user and regenerates session ID.
- */
+
+/** Mencatat session login dan meregenerasi session ID untuk mencegah session fixation. */
 function login_user(int $userId, string $role): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -75,9 +65,6 @@ function login_user(int $userId, string $role): void
     $_SESSION['login_at'] = time();
 }
 
-/**
- * Clears active session completely.
- */
 function logout_user(): void
 {
     $_SESSION = [];
@@ -90,9 +77,6 @@ function logout_user(): void
     }
 }
 
-/**
- * Returns current logged-in user with profile details, or null.
- */
 function current_user(bool $refresh = false): ?array
 {
     static $cached = null;
@@ -153,9 +137,6 @@ function current_user(bool $refresh = false): ?array
     return $cached;
 }
 
-/**
- * Returns workspace URL for a given role.
- */
 function role_workspace_url(string $role): string
 {
     return match ($role) {
@@ -166,9 +147,6 @@ function role_workspace_url(string $role): string
     };
 }
 
-/**
- * Requires authenticated session.
- */
 function require_login(): array
 {
     $user = current_user();
@@ -179,9 +157,7 @@ function require_login(): array
     return $user;
 }
 
-/**
- * Requires specific role(s) and redirects otherwise.
- */
+/** Memastikan pengguna sudah login dan memiliki role yang diizinkan pada halaman ini. */
 function require_role(string|array $roles): array
 {
     $user = require_login();
@@ -193,9 +169,6 @@ function require_role(string|array $roles): array
     return $user;
 }
 
-/**
- * Checks if logged-in user is verified by Admin.
- */
 function is_verified_user(?array $user): bool
 {
     return $user !== null && ($user['verification_status'] ?? '') === 'VERIFIED';

@@ -1,8 +1,9 @@
 <?php
 /**
- * SponSort JSON API Endpoint for Interactive Actions (MySQLi + CSRF + Auth)
+ * Endpoint AJAX internal untuk aksi interaktif (simpan privat EO/Company,
+ * kirim & ambil pesan Discussion Room terenkripsi, dan tandai notifikasi terbaca).
+ * Seluruh request POST dilindungi verifikasi token CSRF.
  */
-
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
@@ -107,7 +108,7 @@ try {
 
         case 'fetch_messages':
             if (!in_array($role, ['EO', 'COMPANY'], true)) {
-                throw new RuntimeException('Akses pesan ditolak untuk Admin demi privasi E2EE.');
+                throw new RuntimeException('Akses pesan ditolak untuk Admin karena isi percakapan dienkripsi di server khusus untuk peserta diskusi.');
             }
             $convId = (int)($_GET['conversation_id'] ?? 0);
             $afterId = (int)($_GET['after_id'] ?? 0);

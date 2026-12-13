@@ -15,17 +15,13 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
---
 -- Current Database: `sponsort_db`
---
 
 CREATE DATABASE /*!32312 IF NOT EXISTS*/ `sponsort_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */;
 
 USE `sponsort_db`;
 
---
 -- Table structure for table `company`
---
 
 DROP TABLE IF EXISTS `company`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -53,9 +49,7 @@ CREATE TABLE `company` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `company`
---
 
 LOCK TABLES `company` WRITE;
 /*!40000 ALTER TABLE `company` DISABLE KEYS */;
@@ -63,9 +57,7 @@ INSERT INTO `company` VALUES (5,'COMPANY','Verdant Labs',1,'Perusahaan teknologi
 /*!40000 ALTER TABLE `company` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `company_interest`
---
 
 DROP TABLE IF EXISTS `company_interest`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -80,9 +72,7 @@ CREATE TABLE `company_interest` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `company_interest`
---
 
 LOCK TABLES `company_interest` WRITE;
 /*!40000 ALTER TABLE `company_interest` DISABLE KEYS */;
@@ -90,9 +80,7 @@ INSERT INTO `company_interest` VALUES (5,1),(5,2),(5,3),(5,6),(6,3),(6,5),(6,8),
 /*!40000 ALTER TABLE `company_interest` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `company_objective`
---
 
 DROP TABLE IF EXISTS `company_objective`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -107,9 +95,7 @@ CREATE TABLE `company_objective` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `company_objective`
---
 
 LOCK TABLES `company_objective` WRITE;
 /*!40000 ALTER TABLE `company_objective` DISABLE KEYS */;
@@ -117,9 +103,7 @@ INSERT INTO `company_objective` VALUES (5,1),(5,2),(5,3),(6,1),(6,4),(7,3),(7,5)
 /*!40000 ALTER TABLE `company_objective` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `conversation`
---
 
 DROP TABLE IF EXISTS `conversation`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -147,9 +131,7 @@ CREATE TABLE `conversation` (
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `conversation`
---
 
 LOCK TABLES `conversation` WRITE;
 /*!40000 ALTER TABLE `conversation` DISABLE KEYS */;
@@ -157,9 +139,7 @@ INSERT INTO `conversation` VALUES (1,1,5,'INTEREST',NULL,'OPEN','1:5','2026-12-0
 /*!40000 ALTER TABLE `conversation` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `eo_event_category`
---
 
 DROP TABLE IF EXISTS `eo_event_category`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -174,9 +154,7 @@ CREATE TABLE `eo_event_category` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `eo_event_category`
---
 
 LOCK TABLES `eo_event_category` WRITE;
 /*!40000 ALTER TABLE `eo_event_category` DISABLE KEYS */;
@@ -184,9 +162,7 @@ INSERT INTO `eo_event_category` VALUES (2,1),(2,2),(2,4),(2,5),(3,1),(3,2),(3,3)
 /*!40000 ALTER TABLE `eo_event_category` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `eo_target_audience`
---
 
 DROP TABLE IF EXISTS `eo_target_audience`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -201,9 +177,7 @@ CREATE TABLE `eo_target_audience` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `eo_target_audience`
---
 
 LOCK TABLES `eo_target_audience` WRITE;
 /*!40000 ALTER TABLE `eo_target_audience` DISABLE KEYS */;
@@ -211,9 +185,7 @@ INSERT INTO `eo_target_audience` VALUES (2,1),(2,2),(2,3),(3,1),(3,2),(3,6),(4,3
 /*!40000 ALTER TABLE `eo_target_audience` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `event`
---
 
 DROP TABLE IF EXISTS `event`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -247,9 +219,7 @@ CREATE TABLE `event` (
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `event`
---
 
 LOCK TABLES `event` WRITE;
 /*!40000 ALTER TABLE `event` DISABLE KEYS */;
@@ -257,9 +227,7 @@ INSERT INTO `event` VALUES (1,2,'Nusantara Creative & Green Economy Summit 2027'
 /*!40000 ALTER TABLE `event` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `event_category`
---
 
 DROP TABLE IF EXISTS `event_category`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -273,9 +241,7 @@ CREATE TABLE `event_category` (
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `event_category`
---
 
 LOCK TABLES `event_category` WRITE;
 /*!40000 ALTER TABLE `event_category` DISABLE KEYS */;
@@ -283,9 +249,7 @@ INSERT INTO `event_category` VALUES (1,'Seminar',1),(2,'Workshop',1),(3,'Competi
 /*!40000 ALTER TABLE `event_category` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `event_event_category`
---
 
 DROP TABLE IF EXISTS `event_event_category`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -300,9 +264,7 @@ CREATE TABLE `event_event_category` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `event_event_category`
---
 
 LOCK TABLES `event_event_category` WRITE;
 /*!40000 ALTER TABLE `event_event_category` DISABLE KEYS */;
@@ -310,9 +272,7 @@ INSERT INTO `event_event_category` VALUES (1,1),(1,2),(1,4),(2,1),(2,6),(3,2),(3
 /*!40000 ALTER TABLE `event_event_category` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `event_organizer`
---
 
 DROP TABLE IF EXISTS `event_organizer`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -340,9 +300,7 @@ CREATE TABLE `event_organizer` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `event_organizer`
---
 
 LOCK TABLES `event_organizer` WRITE;
 /*!40000 ALTER TABLE `event_organizer` DISABLE KEYS */;
@@ -350,9 +308,7 @@ INSERT INTO `event_organizer` VALUES (2,'EO','Northstar Collective',1,'Komunitas
 /*!40000 ALTER TABLE `event_organizer` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `event_target_audience`
---
 
 DROP TABLE IF EXISTS `event_target_audience`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -367,9 +323,7 @@ CREATE TABLE `event_target_audience` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `event_target_audience`
---
 
 LOCK TABLES `event_target_audience` WRITE;
 /*!40000 ALTER TABLE `event_target_audience` DISABLE KEYS */;
@@ -377,9 +331,7 @@ INSERT INTO `event_target_audience` VALUES (1,1),(1,2),(1,3),(2,1),(2,2),(3,1),(
 /*!40000 ALTER TABLE `event_target_audience` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `industry`
---
 
 DROP TABLE IF EXISTS `industry`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -393,9 +345,7 @@ CREATE TABLE `industry` (
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `industry`
---
 
 LOCK TABLES `industry` WRITE;
 /*!40000 ALTER TABLE `industry` DISABLE KEYS */;
@@ -403,9 +353,7 @@ INSERT INTO `industry` VALUES (1,'Sustainability & Green Tech',1),(2,'Technology
 /*!40000 ALTER TABLE `industry` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `message`
---
 
 DROP TABLE IF EXISTS `message`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -424,9 +372,7 @@ CREATE TABLE `message` (
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `message`
---
 
 LOCK TABLES `message` WRITE;
 /*!40000 ALTER TABLE `message` DISABLE KEYS */;
@@ -434,9 +380,7 @@ INSERT INTO `message` VALUES (1,1,5,'enc:v1:AOy7yivE+kL0W8o5V/11t37ypayIu0aLxNAF
 /*!40000 ALTER TABLE `message` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `notification`
---
 
 DROP TABLE IF EXISTS `notification`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -461,9 +405,7 @@ CREATE TABLE `notification` (
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `notification`
---
 
 LOCK TABLES `notification` WRITE;
 /*!40000 ALTER TABLE `notification` DISABLE KEYS */;
@@ -471,9 +413,7 @@ INSERT INTO `notification` VALUES (1,2,'INTEREST_RECEIVED',1,NULL,'Verdant Labs 
 /*!40000 ALTER TABLE `notification` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `organization_type`
---
 
 DROP TABLE IF EXISTS `organization_type`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -487,9 +427,7 @@ CREATE TABLE `organization_type` (
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `organization_type`
---
 
 LOCK TABLES `organization_type` WRITE;
 /*!40000 ALTER TABLE `organization_type` DISABLE KEYS */;
@@ -497,9 +435,7 @@ INSERT INTO `organization_type` VALUES (1,'Creative Community',1),(2,'Technology
 /*!40000 ALTER TABLE `organization_type` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `partner_display_approval`
---
 
 DROP TABLE IF EXISTS `partner_display_approval`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -514,9 +450,7 @@ CREATE TABLE `partner_display_approval` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `partner_display_approval`
---
 
 LOCK TABLES `partner_display_approval` WRITE;
 /*!40000 ALTER TABLE `partner_display_approval` DISABLE KEYS */;
@@ -524,9 +458,7 @@ INSERT INTO `partner_display_approval` VALUES (2,'APPROVED','2026-11-21 11:10:00
 /*!40000 ALTER TABLE `partner_display_approval` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `proposal`
---
 
 DROP TABLE IF EXISTS `proposal`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -558,9 +490,7 @@ CREATE TABLE `proposal` (
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `proposal`
---
 
 LOCK TABLES `proposal` WRITE;
 /*!40000 ALTER TABLE `proposal` DISABLE KEYS */;
@@ -568,9 +498,7 @@ INSERT INTO `proposal` VALUES (1,1,5,30000000,'Halo tim Verdant Labs, kami menga
 /*!40000 ALTER TABLE `proposal` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `response_reason`
---
 
 DROP TABLE IF EXISTS `response_reason`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -586,9 +514,7 @@ CREATE TABLE `response_reason` (
 ) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `response_reason`
---
 
 LOCK TABLES `response_reason` WRITE;
 /*!40000 ALTER TABLE `response_reason` DISABLE KEYS */;
@@ -596,9 +522,7 @@ INSERT INTO `response_reason` VALUES (1,'ACCEPT','Relevant to CSR/social impact 
 /*!40000 ALTER TABLE `response_reason` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `saved_company`
---
 
 DROP TABLE IF EXISTS `saved_company`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -614,9 +538,7 @@ CREATE TABLE `saved_company` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `saved_company`
---
 
 LOCK TABLES `saved_company` WRITE;
 /*!40000 ALTER TABLE `saved_company` DISABLE KEYS */;
@@ -624,9 +546,7 @@ INSERT INTO `saved_company` VALUES (2,5,'2026-11-15 10:00:00'),(2,7,'2026-11-20 
 /*!40000 ALTER TABLE `saved_company` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `saved_event`
---
 
 DROP TABLE IF EXISTS `saved_event`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -642,9 +562,7 @@ CREATE TABLE `saved_event` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `saved_event`
---
 
 LOCK TABLES `saved_event` WRITE;
 /*!40000 ALTER TABLE `saved_event` DISABLE KEYS */;
@@ -652,9 +570,7 @@ INSERT INTO `saved_event` VALUES (5,1,'2026-12-01 09:50:00'),(5,4,'2026-12-02 14
 /*!40000 ALTER TABLE `saved_event` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `sponsorship_interest`
---
 
 DROP TABLE IF EXISTS `sponsorship_interest`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -668,9 +584,7 @@ CREATE TABLE `sponsorship_interest` (
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `sponsorship_interest`
---
 
 LOCK TABLES `sponsorship_interest` WRITE;
 /*!40000 ALTER TABLE `sponsorship_interest` DISABLE KEYS */;
@@ -678,9 +592,7 @@ INSERT INTO `sponsorship_interest` VALUES (1,'Seminar & Conference',1),(2,'Works
 /*!40000 ALTER TABLE `sponsorship_interest` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `sponsorship_objective`
---
 
 DROP TABLE IF EXISTS `sponsorship_objective`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -694,9 +606,7 @@ CREATE TABLE `sponsorship_objective` (
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `sponsorship_objective`
---
 
 LOCK TABLES `sponsorship_objective` WRITE;
 /*!40000 ALTER TABLE `sponsorship_objective` DISABLE KEYS */;
@@ -704,9 +614,7 @@ INSERT INTO `sponsorship_objective` VALUES (1,'Brand Awareness',1),(2,'CSR / TJS
 /*!40000 ALTER TABLE `sponsorship_objective` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `target_audience`
---
 
 DROP TABLE IF EXISTS `target_audience`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -720,9 +628,7 @@ CREATE TABLE `target_audience` (
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `target_audience`
---
 
 LOCK TABLES `target_audience` WRITE;
 /*!40000 ALTER TABLE `target_audience` DISABLE KEYS */;
@@ -730,9 +636,7 @@ INSERT INTO `target_audience` VALUES (1,'Mahasiswa',1),(2,'Profesional Muda',1),
 /*!40000 ALTER TABLE `target_audience` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Table structure for table `user_account`
---
 
 DROP TABLE IF EXISTS `user_account`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -759,9 +663,7 @@ CREATE TABLE `user_account` (
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
 -- Dumping data for table `user_account`
---
 
 LOCK TABLES `user_account` WRITE;
 /*!40000 ALTER TABLE `user_account` DISABLE KEYS */;
@@ -769,9 +671,7 @@ INSERT INTO `user_account` VALUES (1,'admin@sponsort.id','$2y$12$N0NF7oZ1E3sAS17
 /*!40000 ALTER TABLE `user_account` ENABLE KEYS */;
 UNLOCK TABLES;
 
---
 -- Temporary table structure for view `v_company_discovery`
---
 
 DROP TABLE IF EXISTS `v_company_discovery`;
 /*!50001 DROP VIEW IF EXISTS `v_company_discovery`*/;
@@ -794,9 +694,7 @@ SET character_set_client = utf8;
   1 AS `verification_status` */;
 SET character_set_client = @saved_cs_client;
 
---
 -- Temporary table structure for view `v_company_partner_kami`
---
 
 DROP TABLE IF EXISTS `v_company_partner_kami`;
 /*!50001 DROP VIEW IF EXISTS `v_company_partner_kami`*/;
@@ -814,9 +712,7 @@ SET character_set_client = utf8;
   1 AS `decided_at` */;
 SET character_set_client = @saved_cs_client;
 
---
 -- Temporary table structure for view `v_eo_public_profile`
---
 
 DROP TABLE IF EXISTS `v_eo_public_profile`;
 /*!50001 DROP VIEW IF EXISTS `v_eo_public_profile`*/;
@@ -839,9 +735,7 @@ SET character_set_client = utf8;
   1 AS `verification_status` */;
 SET character_set_client = @saved_cs_client;
 
---
 -- Temporary table structure for view `v_event_discovery`
---
 
 DROP TABLE IF EXISTS `v_event_discovery`;
 /*!50001 DROP VIEW IF EXISTS `v_event_discovery`*/;
@@ -876,9 +770,7 @@ SET character_set_client = utf8;
   1 AS `eo_verification_status` */;
 SET character_set_client = @saved_cs_client;
 
---
 -- Temporary table structure for view `v_proposal_summary`
---
 
 DROP TABLE IF EXISTS `v_proposal_summary`;
 /*!50001 DROP VIEW IF EXISTS `v_proposal_summary`*/;
@@ -891,9 +783,7 @@ SET character_set_client = utf8;
   1 AS `total_count` */;
 SET character_set_client = @saved_cs_client;
 
---
 -- Temporary table structure for view `v_reminder_candidates`
---
 
 DROP TABLE IF EXISTS `v_reminder_candidates`;
 /*!50001 DROP VIEW IF EXISTS `v_reminder_candidates`*/;
@@ -911,23 +801,15 @@ SET character_set_client = utf8;
   1 AS `days_in_review` */;
 SET character_set_client = @saved_cs_client;
 
---
 -- Dumping events for database 'sponsort_db'
---
 
---
 -- Dumping routines for database 'sponsort_db'
---
 
---
 -- Current Database: `sponsort_db`
---
 
 USE `sponsort_db`;
 
---
 -- Final view structure for view `v_company_discovery`
---
 
 /*!50001 DROP VIEW IF EXISTS `v_company_discovery`*/;
 /*!50001 SET @saved_cs_client          = @@character_set_client */;
@@ -943,9 +825,7 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
---
 -- Final view structure for view `v_company_partner_kami`
---
 
 /*!50001 DROP VIEW IF EXISTS `v_company_partner_kami`*/;
 /*!50001 SET @saved_cs_client          = @@character_set_client */;
@@ -961,9 +841,7 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
---
 -- Final view structure for view `v_eo_public_profile`
---
 
 /*!50001 DROP VIEW IF EXISTS `v_eo_public_profile`*/;
 /*!50001 SET @saved_cs_client          = @@character_set_client */;
@@ -979,9 +857,7 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
---
 -- Final view structure for view `v_event_discovery`
---
 
 /*!50001 DROP VIEW IF EXISTS `v_event_discovery`*/;
 /*!50001 SET @saved_cs_client          = @@character_set_client */;
@@ -997,9 +873,7 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
---
 -- Final view structure for view `v_proposal_summary`
---
 
 /*!50001 DROP VIEW IF EXISTS `v_proposal_summary`*/;
 /*!50001 SET @saved_cs_client          = @@character_set_client */;
@@ -1043,3 +917,42 @@ USE `sponsort_db`;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
 -- Dump completed on 2026-12-06 21:37:54
+
+-- Foto Event opsional (ditambahkan setelah ekspor ini, sama dengan database/migrations/2026-12-11_event_cover.sql)
+
+ALTER TABLE `event`
+  ADD COLUMN IF NOT EXISTS `cover_ref` VARCHAR(255) NULL COMMENT 'Foto Event opsional (assets/uploads/event-covers)' AFTER `description`;
+
+CREATE OR REPLACE VIEW `v_event_discovery` AS
+SELECT
+  e.event_id,
+  e.eo_id,
+  e.name,
+  e.start_date,
+  e.end_date,
+  e.location,
+  e.description,
+  e.cover_ref,
+  e.sponsorship_mode,
+  e.funding_target,
+  e.estimated_attendees,
+  e.sponsorship_type,
+  e.benefits,
+  e.requirements,
+  e.event_criteria,
+  e.sdg_goal,
+  e.event_status,
+  CASE WHEN e.show_contact = 1 THEN e.pic_name ELSE NULL END AS pic_name,
+  CASE WHEN e.show_contact = 1 THEN e.pic_contact ELSE NULL END AS pic_contact,
+  e.show_contact,
+  e.created_at,
+  eo.name AS eo_name,
+  ot.name AS organization_type,
+  eo.location AS eo_location,
+  eo.avatar_color AS eo_avatar_color,
+  eo.logo_ref AS eo_logo_ref,
+  u.verification_status AS eo_verification_status
+FROM `event` e
+JOIN `event_organizer` eo ON eo.user_id = e.eo_id
+JOIN `organization_type` ot ON ot.organization_type_id = eo.organization_type_id
+JOIN `user_account` u ON u.user_id = eo.user_id AND u.is_active = 1;

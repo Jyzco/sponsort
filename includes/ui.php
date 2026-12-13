@@ -1,8 +1,4 @@
 <?php
-/**
- * Bantuan tampilan: ikon Lucide inline, gambar entitas dari assets/asset-image,
- * avatar dengan cadangan inisial, dan badge status bertitik.
- */
 
 const UI_ICONS = [
     'dashboard' => '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
@@ -54,9 +50,6 @@ const UI_ICONS = [
     'infinity' => '<path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/>',
 ];
 
-/**
- * Ikon Lucide sebagai SVG inline. Dekoratif kecuali $label diisi.
- */
 function icon(string $name, int $size = 20, string $class = '', string $label = ''): string
 {
     $paths = UI_ICONS[$name] ?? UI_ICONS['info'];
@@ -65,9 +58,6 @@ function icon(string $name, int $size = 20, string $class = '', string $label = 
     return '<svg class="' . e($cls) . '" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' . $a11y . '>' . $paths . '</svg>';
 }
 
-/**
- * Logo SponSort: lingkaran gradien dengan simbol tak hingga.
- */
 function brand_logo(string $href = 'index.php', string $extraClass = ''): string
 {
     return '<a href="' . e($href) . '" class="brand ' . e($extraClass) . '" aria-label="SponSort, ke halaman utama">'
@@ -81,19 +71,10 @@ function slugify_name(string $name): string
     return trim($s, '-');
 }
 
-/**
- * Peta nama entitas ke gambar di assets/asset-image.
- * EO memakai foto orang, Company memakai logo. Nama yang tidak ada di peta memakai inisial.
- */
 const ENTITY_IMAGE_ALIASES = [
-    // EO dari data contoh
-    'northstar-collective' => 'people/northstar-collective.webp',
-    'pixelforge-community' => 'people/sinema-muda.webp',
-    'civic-makers-semarang' => 'people/arena-muda.webp',
-    'simpul-kode' => 'people/simpul-kode.webp',
-    'sinema-muda' => 'people/sinema-muda.webp',
-    'arena-muda' => 'people/arena-muda.webp',
-    // Company dari data contoh
+    // Nama di database yang berbeda dari nama file gambar.
+    // EO lain (Northstar Collective, PixelForge Community, Civic Makers Semarang, dll.)
+    // langsung dicari di people/<slug>.webp.
     'aurora-creative-group' => 'logo/aurora-living.webp',
 ];
 
@@ -121,10 +102,6 @@ function entity_image_url(?string $name, ?string $logoRef = null): ?string
     return null;
 }
 
-/**
- * Avatar bulat. Gambar bila tersedia, inisial sebagai cadangan (juga saat gambar gagal dimuat).
- * $size: '' (40), 'sm' (32), 'lg' (72), 'xl' (112).
- */
 function entity_avatar(?string $name, ?string $logoRef = null, string $size = '', string $color = ''): string
 {
     $name = (string)$name;
@@ -138,9 +115,6 @@ function entity_avatar(?string $name, ?string $logoRef = null, string $size = ''
         . '<img src="' . e($url) . '" alt="" loading="lazy" onerror="this.remove()" /></span>';
 }
 
-/**
- * Badge status proposal: titik + label Indonesia.
- */
 function status_badge(string $status): string
 {
     $map = [
@@ -160,9 +134,6 @@ function status_badge(string $status): string
     return '<span class="badge badge-' . $cls . '"><span class="badge-dot" aria-hidden="true"></span>' . e($label) . '</span>';
 }
 
-/**
- * Bar status selebar kartu untuk halaman detail.
- */
 function status_bar(string $status, string $text = ''): string
 {
     $map = [
@@ -175,9 +146,6 @@ function status_bar(string $status, string $text = ''): string
     return '<div class="status-bar status-bar-' . $cls . '" role="status">' . e($text !== '' ? $text : $label) . '</div>';
 }
 
-/**
- * Tanggal Event: angka besar dan bulan singkat, tanpa kotak.
- */
 function date_stack(?string $date): string
 {
     if (!$date) {
@@ -188,10 +156,82 @@ function date_stack(?string $date): string
     return '<span class="date-stack"><b>' . date('j', $ts) . '</b><span>' . $months[(int)date('n', $ts)] . ' ' . date('Y', $ts) . '</span></span>';
 }
 
-/**
- * Gambar kecil Event. Data Event belum memuat foto, jadi memakai kotak ikon kalender.
- */
-function event_thumb(string $size = ''): string
+const PHOTO_ALIASES = [
+    'aurora-creative-group' => 'aurora-living',
+];
+
+const SEED_EVENT_PHOTOS = [
+    'nusantara-creative-green-economy-summit-2027' => 'nusantara-creative-summit-2027',
+    'campus-startup-career-expo-jakarta-2027' => 'campus-career-expo-2027',
+    'ecoyouth-packaging-circular-workshop' => 'ecoyouth-workshop',
+    'bandung-ai-civic-hackathon-2027' => 'loka-hack-2027',
+    'semarang-umkm-digital-partnership-festival' => 'kelas-ide-kreatif-2027',
+    'zero-waste-campus-music-art-showcase' => 'nada-kampus-2027',
+];
+
+function photo_slug(?string $name): string
 {
-    return '<span class="thumb' . ($size !== '' ? ' thumb-' . $size : '') . '" aria-hidden="true">' . icon('calendar', 22) . '</span>';
+    $slug = slugify_name((string)$name);
+    return PHOTO_ALIASES[$slug] ?? $slug;
+}
+
+function photo_url(string $slug): ?string
+{
+    if ($slug === '') {
+        return null;
+    }
+    $rel = 'assets/asset-image/photo/' . $slug . '.webp';
+    return is_file(__DIR__ . '/../' . $rel) ? $rel : null;
+}
+
+/** Foto utama entitas (Event, Company, atau sampul EO), atau null. */
+function entity_photo_url(?string $name): ?string
+{
+    return photo_url(photo_slug($name));
+}
+
+/** Sampai 3 foto galeri "Kegiatan kami" (<slug>-galeri-1..3). */
+function entity_gallery_urls(?string $name): array
+{
+    $slug = photo_slug($name);
+    $out = [];
+    for ($i = 1; $i <= 3; $i++) {
+        $url = photo_url($slug . '-galeri-' . $i);
+        if ($url) {
+            $out[] = $url;
+        }
+    }
+    return $out;
+}
+
+/** URL foto Event yang diunggah EO. */
+function event_cover_upload_url(?string $ref): ?string
+{
+    $ref = basename((string)$ref);
+    if ($ref === '' || !is_file(UPLOAD_EVENT_COVERS_DIR . '/' . $ref)) {
+        return null;
+    }
+    return 'file.php?type=event_cover&file=' . rawurlencode($ref);
+}
+
+
+function event_photo_url(array $ev): ?string
+{
+    $uploaded = event_cover_upload_url($ev['cover_ref'] ?? null);
+    if ($uploaded) {
+        return $uploaded;
+    }
+    $slug = slugify_name((string)($ev['name'] ?? $ev['event_name'] ?? ''));
+    return isset(SEED_EVENT_PHOTOS[$slug]) ? photo_url(SEED_EVENT_PHOTOS[$slug]) : null;
+}
+
+
+function event_thumb(string $size = '', array|string|null $subject = null, string $fallbackIcon = 'calendar'): string
+{
+    $cls = 'thumb' . ($size !== '' ? ' thumb-' . $size : '');
+    $url = is_array($subject) ? event_photo_url($subject) : ($subject !== null ? entity_photo_url($subject) : null);
+    if ($url) {
+        return '<span class="' . $cls . ' has-photo" aria-hidden="true"><img src="' . e($url) . '" alt="" loading="lazy" decoding="async"></span>';
+    }
+    return '<span class="' . $cls . '" aria-hidden="true">' . icon($fallbackIcon, 22) . '</span>';
 }

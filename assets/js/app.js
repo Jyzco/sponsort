@@ -1,11 +1,3 @@
-/**
- * SponSort Client Interactivity (Vanilla JS)
- * - Quick demo login helper
- * - Private Save/Unsave AJAX toggle
- * - Discussion Room AJAX send & polling
- * - Registration preference minimum counters (>=3 & >=2)
- * - Reject reason note requirement toggle & Admin rejection modal
- */
 
 function getCsrfToken() {
   const meta = document.querySelector('meta[name="csrf-token"]');
@@ -279,4 +271,83 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch (_) {}
     }, 5000);
   }
+});
+
+/* Foto Event opsional di form Buat/Edit Event (E03): pilih, seret, pratinjau, ganti, hapus */
+function initCoverUpload(field) {
+  const input = field.querySelector('[data-cover-input]');
+  const drop = field.querySelector('[data-cover-drop]');
+  const preview = field.querySelector('[data-cover-preview]');
+  const empty = field.querySelector('[data-cover-empty]');
+  const pick = field.querySelector('[data-cover-pick]');
+  const pickText = field.querySelector('[data-cover-pick-text]');
+  const removeBtn = field.querySelector('[data-cover-remove]');
+  const removeFlag = field.querySelector('[data-cover-remove-flag]');
+  const errorBox = field.querySelector('[data-cover-error]');
+  const maxBytes = Number(field.getAttribute('data-max-bytes')) || 5 * 1024 * 1024;
+  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+  let objectUrl = null;
+
+  const showError = (msg) => {
+    errorBox.textContent = msg;
+    errorBox.hidden = !msg;
+    drop.classList.toggle('has-error', Boolean(msg));
+  };
+  const setImage = (src) => {
+    if (objectUrl && src !== objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+    preview.hidden = !src;
+    empty.hidden = Boolean(src);
+    if (src) preview.src = src; else preview.removeAttribute('src');
+    drop.classList.toggle('has-image', Boolean(src));
+    removeBtn.hidden = !src;
+    pickText.textContent = src ? 'Ganti Foto' : 'Pilih Foto';
+  };
+  const useFile = (file) => {
+    if (!file) return;
+    if (!allowed.includes(file.type)) {
+      input.value = '';
+      showError('Format foto tidak didukung. Pilih JPG, PNG, atau WEBP.');
+      return;
+    }
+    if (file.size > maxBytes) {
+      input.value = '';
+      showError('Foto terlalu besar. Pilih foto maksimal 5 MB.');
+      return;
+    }
+    showError('');
+    removeFlag.value = '0';
+    objectUrl = URL.createObjectURL(file);
+    setImage(objectUrl);
+  };
+
+  pick.addEventListener('click', () => input.click());
+  drop.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => useFile(input.files && input.files[0]));
+  removeBtn.addEventListener('click', () => {
+    input.value = '';
+    removeFlag.value = '1';
+    showError('');
+    setImage(null);
+    pick.focus();
+  });
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (ev) => {
+    ev.preventDefault();
+    drop.classList.add('is-dragging');
+  }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('is-dragging')));
+  drop.addEventListener('drop', (ev) => {
+    ev.preventDefault();
+    const file = ev.dataTransfer && ev.dataTransfer.files[0];
+    if (!file) return;
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+    } catch (_) { return; }
+    useFile(file);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-cover-field]').forEach(initCoverUpload);
 });

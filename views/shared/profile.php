@@ -1,8 +1,6 @@
 <?php
-/**
- * Shared Profile & Preferences Editor (EO & Company)
- * Also renders "Partner Kami" showcase on Company profile (v_company_partner_kami).
- */
+
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 $role = $user['role'];
 $isCmp = $role === 'COMPANY';
@@ -11,104 +9,104 @@ $profile = $user['profile'];
 $completion = calculate_profile_completion($profile);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
-    $postAction = $_POST['action'] ?? '';
+  require_csrf();
+  $postAction = $_POST['action'] ?? '';
 
-    if ($postAction === 'update_profile') {
-        $name = mb_substr(trim((string)($_POST['name'] ?? '')), 0, 150);
-        $typeOrInd = (int)($_POST['type_or_industry_id'] ?? 0);
-        $location = mb_substr(trim((string)($_POST['location'] ?? '')), 0, 100);
-        $description = mb_substr(trim((string)($_POST['description'] ?? '')), 0, 2000);
-        $website = mb_substr(trim((string)($_POST['website'] ?? '')), 0, 500);
-        $social = mb_substr(trim((string)($_POST['social_media'] ?? '')), 0, 500);
-        $picName = mb_substr(trim((string)($_POST['pic_name'] ?? '')), 0, 150);
-        $picContact = mb_substr(trim((string)($_POST['pic_contact'] ?? '')), 0, 150);
-        $showContact = !empty($_POST['show_contact']) ? 1 : 0;
-        $logoRef = $profile['logo_ref'] ?? null;
+  if ($postAction === 'update_profile') {
+    $name = mb_substr(trim((string)($_POST['name'] ?? '')), 0, 150);
+    $typeOrInd = (int)($_POST['type_or_industry_id'] ?? 0);
+    $location = mb_substr(trim((string)($_POST['location'] ?? '')), 0, 100);
+    $description = mb_substr(trim((string)($_POST['description'] ?? '')), 0, 2000);
+    $website = mb_substr(trim((string)($_POST['website'] ?? '')), 0, 500);
+    $social = mb_substr(trim((string)($_POST['social_media'] ?? '')), 0, 500);
+    $picName = mb_substr(trim((string)($_POST['pic_name'] ?? '')), 0, 150);
+    $picContact = mb_substr(trim((string)($_POST['pic_contact'] ?? '')), 0, 150);
+    $showContact = !empty($_POST['show_contact']) ? 1 : 0;
+    $logoRef = $profile['logo_ref'] ?? null;
 
-        try {
-            if ($name === '' || $location === '' || $description === '' || $typeOrInd <= 0) {
-                throw new RuntimeException('Nama, kategori/industri, lokasi kota, dan deskripsi wajib diisi.');
-            }
-            if (!empty($_FILES['logo_file']['name'])) {
-                $logoRef = handle_logo_upload($_FILES['logo_file']);
-            }
-            if ($isCmp) {
-                db_exec(
-                    'UPDATE company SET name = ?, industry_id = ?, description = ?, location = ?, logo_ref = ?, website = ?, social_media = ?, pic_name = ?, pic_contact = ?, show_contact = ? WHERE user_id = ?',
-                    'sisssssssii',
-                    [$name, $typeOrInd, $description, $location, $logoRef, $website ?: null, $social ?: null, $picName ?: null, $picContact ?: null, $showContact, $uid]
-                );
-            } else {
-                db_exec(
-                    'UPDATE event_organizer SET name = ?, organization_type_id = ?, description = ?, location = ?, logo_ref = ?, website = ?, social_media = ?, pic_name = ?, pic_contact = ?, show_contact = ? WHERE user_id = ?',
-                    'sisssssssii',
-                    [$name, $typeOrInd, $description, $location, $logoRef, $website ?: null, $social ?: null, $picName ?: null, $picContact ?: null, $showContact, $uid]
-                );
-            }
-            redirect_with_flash($baseUrl . '?tab=profile', 'success', 'Profil organisasi berhasil diperbarui.');
-        } catch (Throwable $e) {
-            redirect_with_flash($baseUrl . '?tab=profile', 'danger', $e->getMessage());
-        }
-    } elseif ($postAction === 'update_preferences') {
-        $prefA = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['pref_a'] ?? [])))));
-        $prefB = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['pref_b'] ?? [])))));
-
-        if (count($prefA) < 3 || count($prefB) < 2) {
-            redirect_with_flash($baseUrl . '?tab=profile', 'danger', 'Wajib memilih minimal 3 item utama dan 2 item pendukung (BR-17 s.d. BR-20).');
-        }
-
-        db_transaction(function () use ($isCmp, $uid, $prefA, $prefB) {
-            if ($isCmp) {
-                db_exec('DELETE FROM company_interest WHERE company_id = ?', 'i', [$uid]);
-                db_exec('DELETE FROM company_objective WHERE company_id = ?', 'i', [$uid]);
-                foreach ($prefA as $id) db_exec('INSERT INTO company_interest (company_id, interest_id) VALUES (?, ?)', 'ii', [$uid, $id]);
-                foreach ($prefB as $id) db_exec('INSERT INTO company_objective (company_id, objective_id) VALUES (?, ?)', 'ii', [$uid, $id]);
-            } else {
-                db_exec('DELETE FROM eo_event_category WHERE eo_id = ?', 'i', [$uid]);
-                db_exec('DELETE FROM eo_target_audience WHERE eo_id = ?', 'i', [$uid]);
-                foreach ($prefA as $id) db_exec('INSERT INTO eo_event_category (eo_id, category_id) VALUES (?, ?)', 'ii', [$uid, $id]);
-                foreach ($prefB as $id) db_exec('INSERT INTO eo_target_audience (eo_id, audience_id) VALUES (?, ?)', 'ii', [$uid, $id]);
-            }
-        });
-        redirect_with_flash($baseUrl . '?tab=profile', 'success', 'Preferensi pencocokan berhasil disimpan.');
+    try {
+      if ($name === '' || $location === '' || $description === '' || $typeOrInd <= 0) {
+        throw new RuntimeException('Nama, kategori/industri, lokasi kota, dan deskripsi wajib diisi.');
+      }
+      if (!empty($_FILES['logo_file']['name'])) {
+        $logoRef = handle_logo_upload($_FILES['logo_file']);
+      }
+      if ($isCmp) {
+        db_exec(
+          'UPDATE company SET name = ?, industry_id = ?, description = ?, location = ?, logo_ref = ?, website = ?, social_media = ?, pic_name = ?, pic_contact = ?, show_contact = ? WHERE user_id = ?',
+          'sisssssssii',
+          [$name, $typeOrInd, $description, $location, $logoRef, $website ?: null, $social ?: null, $picName ?: null, $picContact ?: null, $showContact, $uid]
+        );
+      } else {
+        db_exec(
+          'UPDATE event_organizer SET name = ?, organization_type_id = ?, description = ?, location = ?, logo_ref = ?, website = ?, social_media = ?, pic_name = ?, pic_contact = ?, show_contact = ? WHERE user_id = ?',
+          'sisssssssii',
+          [$name, $typeOrInd, $description, $location, $logoRef, $website ?: null, $social ?: null, $picName ?: null, $picContact ?: null, $showContact, $uid]
+        );
+      }
+      redirect_with_flash($baseUrl . '?tab=profile', 'success', 'Profil organisasi berhasil diperbarui.');
+    } catch (Throwable $e) {
+      redirect_with_flash($baseUrl . '?tab=profile', 'danger', $e->getMessage());
     }
+  } elseif ($postAction === 'update_preferences') {
+    $prefA = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['pref_a'] ?? [])))));
+    $prefB = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['pref_b'] ?? [])))));
+
+    if (count($prefA) < 3 || count($prefB) < 2) {
+      redirect_with_flash($baseUrl . '?tab=profile', 'danger', 'Wajib memilih minimal 3 item utama dan 2 item pendukung (BR-17 s.d. BR-20).');
+    }
+
+    db_transaction(function () use ($isCmp, $uid, $prefA, $prefB) {
+      if ($isCmp) {
+        db_exec('DELETE FROM company_interest WHERE company_id = ?', 'i', [$uid]);
+        db_exec('DELETE FROM company_objective WHERE company_id = ?', 'i', [$uid]);
+        foreach ($prefA as $id) db_exec('INSERT INTO company_interest (company_id, interest_id) VALUES (?, ?)', 'ii', [$uid, $id]);
+        foreach ($prefB as $id) db_exec('INSERT INTO company_objective (company_id, objective_id) VALUES (?, ?)', 'ii', [$uid, $id]);
+      } else {
+        db_exec('DELETE FROM eo_event_category WHERE eo_id = ?', 'i', [$uid]);
+        db_exec('DELETE FROM eo_target_audience WHERE eo_id = ?', 'i', [$uid]);
+        foreach ($prefA as $id) db_exec('INSERT INTO eo_event_category (eo_id, category_id) VALUES (?, ?)', 'ii', [$uid, $id]);
+        foreach ($prefB as $id) db_exec('INSERT INTO eo_target_audience (eo_id, audience_id) VALUES (?, ?)', 'ii', [$uid, $id]);
+      }
+    });
+    redirect_with_flash($baseUrl . '?tab=profile', 'success', 'Preferensi pencocokan berhasil disimpan.');
+  }
 }
 
 $typesList = $isCmp
-    ? db_fetch_all('SELECT industry_id AS id, name FROM industry WHERE is_active = 1 ORDER BY name')
-    : db_fetch_all('SELECT organization_type_id AS id, name FROM organization_type WHERE is_active = 1 ORDER BY name');
+  ? db_fetch_all('SELECT industry_id AS id, name FROM industry WHERE is_active = 1 ORDER BY name')
+  : db_fetch_all('SELECT organization_type_id AS id, name FROM organization_type WHERE is_active = 1 ORDER BY name');
 $currentTypeId = (int)($isCmp ? $profile['industry_id'] : $profile['organization_type_id']);
 
 $listA = $isCmp
-    ? db_fetch_all('SELECT interest_id AS id, name FROM sponsorship_interest WHERE is_active = 1 ORDER BY interest_id')
-    : db_fetch_all('SELECT category_id AS id, name FROM event_category WHERE is_active = 1 ORDER BY category_id');
+  ? db_fetch_all('SELECT interest_id AS id, name FROM sponsorship_interest WHERE is_active = 1 ORDER BY interest_id')
+  : db_fetch_all('SELECT category_id AS id, name FROM event_category WHERE is_active = 1 ORDER BY category_id');
 $listB = $isCmp
-    ? db_fetch_all('SELECT objective_id AS id, name FROM sponsorship_objective WHERE is_active = 1 ORDER BY objective_id')
-    : db_fetch_all('SELECT audience_id AS id, name FROM target_audience WHERE is_active = 1 ORDER BY audience_id');
+  ? db_fetch_all('SELECT objective_id AS id, name FROM sponsorship_objective WHERE is_active = 1 ORDER BY objective_id')
+  : db_fetch_all('SELECT audience_id AS id, name FROM target_audience WHERE is_active = 1 ORDER BY audience_id');
 
 $selectedA = array_map(
-    'intval',
-    array_column(
-        $isCmp
-            ? db_fetch_all('SELECT interest_id AS id FROM company_interest WHERE company_id = ?', 'i', [$uid])
-            : db_fetch_all('SELECT category_id AS id FROM eo_event_category WHERE eo_id = ?', 'i', [$uid]),
-        'id'
-    )
+  'intval',
+  array_column(
+    $isCmp
+      ? db_fetch_all('SELECT interest_id AS id FROM company_interest WHERE company_id = ?', 'i', [$uid])
+      : db_fetch_all('SELECT category_id AS id FROM eo_event_category WHERE eo_id = ?', 'i', [$uid]),
+    'id'
+  )
 );
 $selectedB = array_map(
-    'intval',
-    array_column(
-        $isCmp
-            ? db_fetch_all('SELECT objective_id AS id FROM company_objective WHERE company_id = ?', 'i', [$uid])
-            : db_fetch_all('SELECT audience_id AS id FROM eo_target_audience WHERE eo_id = ?', 'i', [$uid]),
-        'id'
-    )
+  'intval',
+  array_column(
+    $isCmp
+      ? db_fetch_all('SELECT objective_id AS id FROM company_objective WHERE company_id = ?', 'i', [$uid])
+      : db_fetch_all('SELECT audience_id AS id FROM eo_target_audience WHERE eo_id = ?', 'i', [$uid]),
+    'id'
+  )
 );
 
 $partnerLogos = $isCmp
-    ? db_fetch_all('SELECT * FROM v_company_partner_kami WHERE company_id = ? ORDER BY decided_at DESC', 'i', [$uid])
-    : [];
+  ? db_fetch_all('SELECT * FROM v_company_partner_kami WHERE company_id = ? ORDER BY decided_at DESC', 'i', [$uid])
+  : [];
 ?>
 
 <div class="page-head">
@@ -231,7 +229,9 @@ $partnerLogos = $isCmp
     <section class="card" aria-labelledby="judulLengkap">
       <h2 id="judulLengkap">Kelengkapan profil</h2>
       <div class="space-between"><span class="muted">Terisi</span><b class="num"><?= $completion['percent'] ?>%</b></div>
-      <div class="progress-track mt-8" role="progressbar" aria-valuenow="<?= $completion['percent'] ?>" aria-valuemin="0" aria-valuemax="100" aria-labelledby="judulLengkap"><div class="progress-fill" style="width:<?= $completion['percent'] ?>%"></div></div>
+      <div class="progress-track mt-8" role="progressbar" aria-valuenow="<?= $completion['percent'] ?>" aria-valuemin="0" aria-valuemax="100" aria-labelledby="judulLengkap">
+        <div class="progress-fill" style="width:<?= $completion['percent'] ?>%"></div>
+      </div>
       <?php if (!empty($completion['missing'])): ?>
         <p class="muted mt-12 mb-0">Belum diisi: <?= e(implode(', ', $completion['missing'])) ?></p>
       <?php endif; ?>

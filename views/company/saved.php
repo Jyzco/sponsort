@@ -2,6 +2,7 @@
 /**
  * Company Private Saved Events View (BR-05: private bookmarking without notifying EO)
  */
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 
 $savedEvents = db_fetch_all(
@@ -40,6 +41,7 @@ $savedEvents = db_fetch_all(
       <article class="result-row is-event">
         <div class="result-who">
           <?= date_stack($ev['start_date']) ?>
+          <?= event_thumb('lg', $ev) ?>
           <div class="list-row-main">
             <h3><a href="company.php?tab=discover&amp;event_id=<?= (int)$ev['event_id'] ?>" style="color:inherit"><?= e($ev['name']) ?></a></h3>
             <p><?= e($ev['eo_name']) ?> · <?= e($ev['location']) ?></p>

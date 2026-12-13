@@ -1,9 +1,6 @@
 <?php
-/**
- * Admin Account Verification & Moderation View
- */
 $accounts = db_fetch_all(
-    'SELECT u.user_id, u.email, u.role, u.is_active, u.verification_status, u.verified_at, u.rejection_reason, u.created_at,
+  'SELECT u.user_id, u.email, u.role, u.is_active, u.verification_status, u.verified_at, u.rejection_reason, u.created_at,
             COALESCE(eo.name, cmp.name, u.display_name) AS org_name,
             COALESCE(eo.logo_ref, cmp.logo_ref) AS org_logo,
             COALESCE(eo.location, cmp.location, "-") AS org_location,
@@ -78,7 +75,7 @@ $accounts = db_fetch_all(
 
                 <?php if ($acc['verification_status'] !== 'REJECTED'): ?>
                   <button type="button" class="btn btn-reject btn-sm"
-                          onclick="openRejectUserModal(<?= (int)$acc['user_id'] ?>, '<?= e(addslashes($acc['org_name'])) ?>')">
+                    onclick="openRejectUserModal(<?= (int)$acc['user_id'] ?>, '<?= e(addslashes($acc['org_name'])) ?>')">
                     Tolak
                   </button>
                 <?php endif; ?>

@@ -1,9 +1,3 @@
--- ============================================================================
--- SPONSORT — Physical Database Schema & Initial Seed Data (MariaDB 10.4+ / MySQL)
--- Platform: Sponsorship Discovery & Networking Platform (Pure PHP + MySQLi)
--- Implements 24 base relations, 6 SQL views, secondary indexes, CHECK constraints,
--- composite subtype FKs, notification XOR arc, and partial-unique open interest.
--- ============================================================================
 
 DROP DATABASE IF EXISTS `sponsort_db`;
 CREATE DATABASE `sponsort_db`
@@ -14,9 +8,7 @@ USE `sponsort_db`;
 SET NAMES utf8mb4;
 SET time_zone = '+07:00';
 
--- ============================================================================
 -- 1. LOOKUP RELATIONS (7 tables)
--- ============================================================================
 
 CREATE TABLE `industry` (
   `industry_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -76,9 +68,7 @@ CREATE TABLE `response_reason` (
   UNIQUE KEY `uk_reason_type_label` (`reason_type`, `label`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================================
 -- 2. ACCOUNT & PROFILE SUPER/SUBTYPE RELATIONS (3 tables)
--- ============================================================================
 
 CREATE TABLE `user_account` (
   `user_id`             BIGINT UNSIGNED                    NOT NULL AUTO_INCREMENT,
@@ -146,9 +136,7 @@ CREATE TABLE `company` (
     REFERENCES `industry` (`industry_id`) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================================
 -- 3. PREFERENCE JUNCTION RELATIONS (4 tables)
--- ============================================================================
 
 CREATE TABLE `company_interest` (
   `company_id`  BIGINT UNSIGNED NOT NULL,
@@ -192,9 +180,8 @@ CREATE TABLE `eo_target_audience` (
     REFERENCES `target_audience` (`audience_id`) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================================
+
 -- 4. EVENT RELATIONS (3 tables)
--- ============================================================================
 
 CREATE TABLE `event` (
   `event_id`            BIGINT UNSIGNED                   NOT NULL AUTO_INCREMENT,
@@ -204,6 +191,7 @@ CREATE TABLE `event` (
   `end_date`            DATE                              NOT NULL,
   `location`            VARCHAR(100)                      NOT NULL,
   `description`         VARCHAR(2000)                     NOT NULL,
+  `cover_ref`           VARCHAR(255)                      NULL COMMENT 'Foto Event opsional (assets/uploads/event-covers)',
   `sponsorship_mode`    ENUM('SINGLE','AGGREGATE')        NOT NULL DEFAULT 'AGGREGATE',
   `funding_target`      BIGINT UNSIGNED                   NOT NULL DEFAULT 0,
   `estimated_attendees` INT UNSIGNED                      NOT NULL DEFAULT 0,
@@ -247,9 +235,8 @@ CREATE TABLE `event_target_audience` (
     REFERENCES `target_audience` (`audience_id`) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================================
+
 -- 5. INTERACTION RELATIONS (7 tables)
--- ============================================================================
 
 CREATE TABLE `saved_event` (
   `company_id` BIGINT UNSIGNED NOT NULL,
@@ -381,9 +368,7 @@ CREATE TABLE `notification` (
     REFERENCES `proposal` (`proposal_id`) ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================================
 -- 6. SQL VIEWS (6 views from Physical Design §5.5)
--- ============================================================================
 
 CREATE OR REPLACE VIEW `v_event_discovery` AS
 SELECT
@@ -394,6 +379,7 @@ SELECT
   e.end_date,
   e.location,
   e.description,
+  e.cover_ref,
   e.sponsorship_mode,
   e.funding_target,
   e.estimated_attendees,
@@ -503,9 +489,7 @@ JOIN `event_organizer` eo ON eo.user_id = e.eo_id
 WHERE p.status = 'IN_REVIEW'
   AND p.opened_at < NOW() - INTERVAL 30 DAY;
 
--- ============================================================================
 -- 7. SEED LOOKUP DATA
--- ============================================================================
 
 INSERT INTO `industry` (`industry_id`, `name`) VALUES
 (1, 'Sustainability & Green Tech'),

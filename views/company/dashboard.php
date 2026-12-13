@@ -2,6 +2,7 @@
 /**
  * Company Dashboard View (Proposal Overview, Recommended Events, 30-day Reminders)
  */
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 $completion = calculate_profile_completion($user['profile']);
 
@@ -63,7 +64,7 @@ $incomingProposals = db_fetch_all(
     [$uid]
 );
 $savedEvents = db_fetch_all(
-    'SELECT v.event_id, v.name, v.start_date, v.location, v.eo_name
+    'SELECT v.event_id, v.name, v.start_date, v.location, v.cover_ref, v.eo_name
      FROM saved_event s JOIN v_event_discovery v ON v.event_id = s.event_id
      WHERE s.company_id = ? ORDER BY v.start_date ASC LIMIT 4',
     'i',
@@ -157,7 +158,7 @@ $followUps = array_slice($followUps, 0, 4);
         <?php foreach ($recommended as $ev): ?>
           <a class="list-row" href="company.php?tab=discover&amp;event_id=<?= (int)$ev['event_id'] ?>">
             <?= date_stack($ev['start_date']) ?>
-            <?= event_thumb('sm') ?>
+            <?= event_thumb('sm', $ev) ?>
             <div class="list-row-main"><b><?= e($ev['name']) ?></b><span><?= e($ev['eo_name']) ?> · <?= e($ev['location']) ?></span></div>
             <span class="pill pill-info pill-xs"><?= (int)$ev['match_score'] ?>% cocok</span>
           </a>
@@ -186,6 +187,7 @@ $followUps = array_slice($followUps, 0, 4);
         <?php foreach ($savedEvents as $sv): ?>
           <a class="list-row" href="company.php?tab=discover&amp;event_id=<?= (int)$sv['event_id'] ?>">
             <?= date_stack($sv['start_date']) ?>
+            <?= event_thumb('sm', $sv) ?>
             <div class="list-row-main"><b><?= e($sv['name']) ?></b><span><?= e($sv['eo_name']) ?> · <?= e($sv['location']) ?></span></div>
             <?= icon('chevron-right', 20, 'muted') ?>
           </a>

@@ -1,10 +1,9 @@
 <?php
 /**
- * SponSort Authorized File Endpoint
- * Serves Proposal PDFs ONLY to the involved EO, Company, or Admin.
- * Serves uploaded organization/company logos safely.
+ * Gerbang pengiriman berkas terotorisasi untuk logo, foto event, dan proposal PDF privat.
+ * Akses langsung ke folder uploads/proposals diblokir lewat .htaccess sehingga
+ * seluruh unduhan proposal wajib melewati pemeriksaan kepemilikan di sini.
  */
-
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
@@ -21,6 +20,27 @@ if ($type === 'logo') {
     $mime = $finfo->file($path) ?: 'image/png';
     header('Content-Type: ' . $mime);
     header('Content-Length: ' . filesize($path));
+    header('Cache-Control: public, max-age=86400');
+    readfile($path);
+    exit;
+}
+
+if ($type === 'event_cover') {
+    $file = basename((string)($_GET['file'] ?? ''));
+    $path = UPLOAD_EVENT_COVERS_DIR . '/' . $file;
+    if ($file === '' || !is_file($path)) {
+        http_response_code(404);
+        exit('Foto Event tidak ditemukan.');
+    }
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($path) ?: 'image/jpeg';
+    if (!in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true)) {
+        http_response_code(404);
+        exit('Foto Event tidak ditemukan.');
+    }
+    header('Content-Type: ' . $mime);
+    header('Content-Length: ' . filesize($path));
+    header('X-Content-Type-Options: nosniff');
     header('Cache-Control: public, max-age=86400');
     readfile($path);
     exit;

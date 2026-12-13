@@ -2,6 +2,7 @@
 /**
  * Company Discover Events View (T1 + T3 Event Detail + Private Save + I'm Interested T4)
  */
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 $q = trim((string)($_GET['q'] ?? ''));
 $city = trim((string)($_GET['city'] ?? ''));
@@ -100,7 +101,7 @@ $eoEvents = [];
 if ($detailId === 0 && $eoProfileId > 0) {
     $eoProfile = db_fetch_one('SELECT * FROM v_eo_public_profile WHERE eo_id = ? AND verification_status = "VERIFIED"', 'i', [$eoProfileId]);
     if ($eoProfile) {
-        $eoEvents = db_fetch_all('SELECT event_id, name, start_date, location, funding_target FROM v_event_discovery WHERE eo_id = ? AND event_status = "PUBLISHED" ORDER BY start_date ASC', 'i', [$eoProfileId]);
+        $eoEvents = db_fetch_all('SELECT event_id, name, start_date, location, funding_target, cover_ref FROM v_event_discovery WHERE eo_id = ? AND event_status = "PUBLISHED" ORDER BY start_date ASC', 'i', [$eoProfileId]);
     }
 }
 $catCounts = [];
@@ -130,6 +131,9 @@ $keepParams = fn(array $over) => 'company.php?' . http_build_query(array_filter(
     </div>
   </div>
 
+  <?php $cover = event_photo_url($detailEvent); if ($cover): ?>
+    <img class="event-cover" src="<?= e($cover) ?>" alt="Suasana <?= e($detailEvent['name']) ?>" width="1200" height="400" decoding="async">
+  <?php endif; ?>
   <div class="layout-aside detail-layout">
     <section class="card detail-main" aria-labelledby="judulInfo">
       <h2 id="judulInfo">Informasi Event</h2>
@@ -194,7 +198,9 @@ $keepParams = fn(array $over) => 'company.php?' . http_build_query(array_filter(
 
 <?php elseif ($eoProfile): ?>
   <a href="company.php?tab=discover" class="back-link"><?= icon('arrow-left', 20) ?>Kembali ke Cari Event</a>
-  <section class="profile-hero" aria-labelledby="judulEOProfil">
+  <?php $cover = entity_photo_url($eoProfile['name']); ?>
+  <section class="profile-hero<?= $cover ? ' has-cover' : '' ?>" aria-labelledby="judulEOProfil">
+    <?php if ($cover): ?><img class="cover-img" src="<?= e($cover) ?>" alt="" width="1440" height="480" decoding="async"><?php endif; ?>
     <div class="who">
       <?= entity_avatar($eoProfile['name'], $eoProfile['logo_ref'] ?? null, 'xl') ?>
       <div>
@@ -217,6 +223,16 @@ $keepParams = fn(array $over) => 'company.php?' . http_build_query(array_filter(
       </ul>
     </section>
   </div>
+  <?php $gallery = entity_gallery_urls($eoProfile['name']); if ($gallery): ?>
+      <section class="card" aria-labelledby="judulGaleri">
+        <h2 id="judulGaleri">Kegiatan kami</h2>
+        <div class="gallery">
+          <?php foreach ($gallery as $gi => $gu): ?>
+            <img src="<?= e($gu) ?>" alt="Kegiatan <?= e($eoProfile['name']) ?> <?= $gi + 1 ?>" width="400" height="300" loading="lazy" decoding="async">
+          <?php endforeach; ?>
+        </div>
+      </section>
+      <?php endif; ?>
   <section class="card" aria-labelledby="judulEventEO">
     <h2 id="judulEventEO">Event</h2>
     <?php if (empty($eoEvents)): ?>
@@ -226,7 +242,7 @@ $keepParams = fn(array $over) => 'company.php?' . http_build_query(array_filter(
         <?php foreach ($eoEvents as $ev): ?>
           <a class="list-row" href="company.php?tab=discover&amp;event_id=<?= (int)$ev['event_id'] ?>">
             <?= date_stack($ev['start_date']) ?>
-            <?= event_thumb() ?>
+            <?= event_thumb('', $ev) ?>
             <div class="list-row-main"><b><?= e($ev['name']) ?></b><span><?= e($ev['location']) ?> · <?= format_rupiah($ev['funding_target']) ?></span></div>
             <?= icon('chevron-right', 20, 'muted') ?>
           </a>
@@ -308,6 +324,7 @@ $keepParams = fn(array $over) => 'company.php?' . http_build_query(array_filter(
           <article class="result-row is-event">
             <div class="result-who">
               <?= date_stack($ev['start_date']) ?>
+              <?= event_thumb('lg', $ev) ?>
               <div class="list-row-main">
                 <h3><a href="company.php?tab=discover&amp;event_id=<?= (int)$ev['event_id'] ?>" style="color:inherit"><?= e($ev['name']) ?></a></h3>
                 <p><?= e($ev['eo_name']) ?> · <?= e($ev['location']) ?></p>

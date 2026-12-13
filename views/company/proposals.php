@@ -4,6 +4,7 @@
  * Implements T7: Opening a NEW proposal automatically transitions NEW -> IN_REVIEW and opens PROPOSAL conversation!
  * Implements T8: Accept (optional reason, keeps chat OPEN, triggers Partner Kami request) or Reject (mandatory reason, closes chat).
  */
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 $statusFilter = $_GET['status'] ?? '';
 $selectedId = (int)($_GET['id'] ?? 0);

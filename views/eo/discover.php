@@ -1,7 +1,6 @@
 <?php
-/**
- * EO Discover Companies View (Physical Design T2 + v_company_discovery + v_company_partner_kami + Send Proposal PDF)
- */
+
+/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
 $q = trim((string)($_GET['q'] ?? ''));
 $industryId = (int)($_GET['industry_id'] ?? 0);
@@ -13,14 +12,14 @@ $industries = db_fetch_all('SELECT industry_id, name FROM industry WHERE is_acti
 $interests = db_fetch_all('SELECT interest_id, name FROM sponsorship_interest WHERE is_active = 1 ORDER BY name');
 
 $savedIds = array_map('intval', array_column(
-    db_fetch_all('SELECT company_id FROM saved_company WHERE eo_id = ?', 'i', [$uid]),
-    'company_id'
+  db_fetch_all('SELECT company_id FROM saved_company WHERE eo_id = ?', 'i', [$uid]),
+  'company_id'
 ));
 
 $myPublishedEvents = db_fetch_all(
-    'SELECT event_id, name, location, funding_target FROM event WHERE eo_id = ? AND event_status = "PUBLISHED" ORDER BY start_date ASC',
-    'i',
-    [$uid]
+  'SELECT event_id, name, location, funding_target FROM event WHERE eo_id = ? AND event_status = "PUBLISHED" ORDER BY start_date ASC',
+  'i',
+  [$uid]
 );
 
 // Build filtered query on v_company_discovery
@@ -29,26 +28,26 @@ $types = '';
 $params = [];
 
 if ($q !== '') {
-    $where[] = '(v.name LIKE ? OR v.description LIKE ?)';
-    $types .= 'ss';
-    $like = '%' . $q . '%';
-    $params[] = $like;
-    $params[] = $like;
+  $where[] = '(v.name LIKE ? OR v.description LIKE ?)';
+  $types .= 'ss';
+  $like = '%' . $q . '%';
+  $params[] = $like;
+  $params[] = $like;
 }
 if ($industryId > 0) {
-    $where[] = 'v.industry_id = ?';
-    $types .= 'i';
-    $params[] = $industryId;
+  $where[] = 'v.industry_id = ?';
+  $types .= 'i';
+  $params[] = $industryId;
 }
 if ($city !== '') {
-    $where[] = 'v.location LIKE ?';
-    $types .= 's';
-    $params[] = '%' . $city . '%';
+  $where[] = 'v.location LIKE ?';
+  $types .= 's';
+  $params[] = '%' . $city . '%';
 }
 if ($interestId > 0) {
-    $where[] = 'EXISTS (SELECT 1 FROM company_interest ci2 WHERE ci2.company_id = v.company_id AND ci2.interest_id = ?)';
-    $types .= 'i';
-    $params[] = $interestId;
+  $where[] = 'EXISTS (SELECT 1 FROM company_interest ci2 WHERE ci2.company_id = v.company_id AND ci2.interest_id = ?)';
+  $types .= 'i';
+  $params[] = $interestId;
 }
 
 $sql = 'SELECT v.*,
@@ -68,8 +67,8 @@ $companies = db_fetch_all($sql, $types, $params);
 $detailCompany = null;
 $detailPartners = [];
 if ($detailId > 0) {
-    $detailCompany = db_fetch_one(
-        'SELECT v.*,
+  $detailCompany = db_fetch_one(
+    'SELECT v.*,
                 GROUP_CONCAT(DISTINCT si.name SEPARATOR ", ") AS interest_names,
                 GROUP_CONCAT(DISTINCT so.name SEPARATOR ", ") AS objective_names
          FROM v_company_discovery v
@@ -79,12 +78,12 @@ if ($detailId > 0) {
          LEFT JOIN sponsorship_objective so ON so.objective_id = co.objective_id
          WHERE v.company_id = ? AND v.verification_status = "VERIFIED"
          GROUP BY v.company_id',
-        'i',
-        [$detailId]
-    );
-    if ($detailCompany) {
-        $detailPartners = db_fetch_all('SELECT * FROM v_company_partner_kami WHERE company_id = ?', 'i', [$detailId]);
-    }
+    'i',
+    [$detailId]
+  );
+  if ($detailCompany) {
+    $detailPartners = db_fetch_all('SELECT * FROM v_company_partner_kami WHERE company_id = ?', 'i', [$detailId]);
+  }
 }
 ?>
 
@@ -94,7 +93,9 @@ if ($detailId > 0) {
 ?>
   <a href="eo.php?tab=discover" class="back-link"><?= icon('arrow-left', 20) ?>Kembali ke Cari Company</a>
 
-  <section class="profile-hero" aria-labelledby="judulCompany">
+  <?php $cover = entity_photo_url($detailCompany['name']); ?>
+  <section class="profile-hero<?= $cover ? ' has-cover' : '' ?>" aria-labelledby="judulCompany">
+    <?php if ($cover): ?><img class="cover-img" src="<?= e($cover) ?>" alt="" width="1440" height="480" decoding="async"><?php endif; ?>
     <div class="who">
       <?= entity_avatar($detailCompany['name'], $detailCompany['logo_ref'] ?? null, 'xl') ?>
       <div>
@@ -104,7 +105,7 @@ if ($detailId > 0) {
     </div>
     <div class="row gap-12 wrap">
       <button type="button" class="btn btn-ghost-light" aria-pressed="<?= $isSaved ? 'true' : 'false' ?>"
-              onclick="toggleSaveAjax(this, 'toggle_save_company', 'company_id', <?= $cid ?>)">
+        onclick="toggleSaveAjax(this, 'toggle_save_company', 'company_id', <?= $cid ?>)">
         <?= icon('bookmark', 20) ?><span data-save-label><?= $isSaved ? 'Tersimpan' : 'Simpan' ?></span>
       </button>
       <a href="#kirimProposal" class="btn btn-on-blue"><?= icon('send', 20) ?>Kirim Proposal</a>
@@ -125,6 +126,16 @@ if ($detailId > 0) {
           <div class="tag-list"><?php foreach (explode(', ', $detailCompany['objective_names']) as $t): ?><span class="tag"><?= e($t) ?></span><?php endforeach; ?></div>
         <?php endif; ?>
       </section>
+      <?php $gallery = entity_gallery_urls($detailCompany['name']); if ($gallery): ?>
+      <section class="card" aria-labelledby="judulGaleri">
+        <h2 id="judulGaleri">Kegiatan sponsorship</h2>
+        <div class="gallery">
+          <?php foreach ($gallery as $gi => $gu): ?>
+            <img src="<?= e($gu) ?>" alt="Kegiatan <?= e($detailCompany['name']) ?> <?= $gi + 1 ?>" width="400" height="300" loading="lazy" decoding="async">
+          <?php endforeach; ?>
+        </div>
+      </section>
+      <?php endif; ?>
 
       <?php if (!empty($detailPartners)): ?>
         <section class="card" aria-labelledby="judulPartner">
@@ -147,25 +158,30 @@ if ($detailId > 0) {
         <h2 id="judulKontak">Kontak</h2>
         <ul class="list-rows" style="list-style:none;margin:0;padding:0">
           <?php if (!empty($detailCompany['website'])): ?>
-            <li class="list-row"><?= icon('globe', 20, 'text-primary') ?><div class="list-row-main"><span>Website</span><b><a href="<?= e($detailCompany['website']) ?>" target="_blank" rel="noopener"><?= e(preg_replace('#^https?://#', '', $detailCompany['website'])) ?></a></b></div></li>
+            <li class="list-row"><?= icon('globe', 20, 'text-primary') ?><div class="list-row-main"><span>Website</span><b><a href="<?= e($detailCompany['website']) ?>" target="_blank" rel="noopener"><?= e(preg_replace('#^https?://#', '', $detailCompany['website'])) ?></a></b></div>
+            </li>
           <?php endif; ?>
           <?php if (!empty($detailCompany['social_media'])): ?>
-            <li class="list-row"><?= icon('at', 20, 'text-primary') ?><div class="list-row-main"><span>Media sosial</span><b><?= e($detailCompany['social_media']) ?></b></div></li>
+            <li class="list-row"><?= icon('at', 20, 'text-primary') ?><div class="list-row-main"><span>Media sosial</span><b><?= e($detailCompany['social_media']) ?></b></div>
+            </li>
           <?php endif; ?>
           <li class="list-row"><?= icon('user', 20, 'text-primary') ?><div class="list-row-main"><span>PIC</span>
-            <?php if (!empty($detailCompany['pic_name']) || !empty($detailCompany['pic_contact'])): ?>
-              <b><?= e($detailCompany['pic_name']) ?></b><span><?= e($detailCompany['pic_contact']) ?></span>
-            <?php else: ?>
-              <b>Disembunyikan</b><span>Hubungi lewat proposal atau Diskusi</span>
-            <?php endif; ?>
-          </div></li>
+              <?php if (!empty($detailCompany['pic_name']) || !empty($detailCompany['pic_contact'])): ?>
+                <b><?= e($detailCompany['pic_name']) ?></b><span><?= e($detailCompany['pic_contact']) ?></span>
+              <?php else: ?>
+                <b>Disembunyikan</b><span>Hubungi lewat proposal atau Diskusi</span>
+              <?php endif; ?>
+            </div>
+          </li>
         </ul>
       </section>
 
       <section class="card" id="kirimProposal" aria-labelledby="judulKirim" tabindex="-1">
         <h2 id="judulKirim">Kirim proposal</h2>
         <?php if (!is_verified_user($user)): ?>
-          <div class="alert-banner alert-warn"><div>Akun kamu menunggu verifikasi Admin sebelum bisa mengirim proposal.</div></div>
+          <div class="alert-banner alert-warn">
+            <div>Akun kamu menunggu verifikasi Admin sebelum bisa mengirim proposal.</div>
+          </div>
         <?php elseif (empty($myPublishedEvents)): ?>
           <div class="empty-state" style="padding:16px 0">
             <span class="empty-icon"><?= icon('calendar', 74) ?></span>
@@ -211,87 +227,87 @@ if ($detailId > 0) {
 
 <?php else: ?>
 
-<div class="page-head search-head">
-  <h1>Cari Company</h1>
-  <form method="get" action="eo.php" class="search-pill" role="search">
-    <input type="hidden" name="tab" value="discover" />
-    <?php if ($industryId > 0): ?><input type="hidden" name="industry_id" value="<?= $industryId ?>" /><?php endif; ?>
-    <?php if ($city !== ''): ?><input type="hidden" name="city" value="<?= e($city) ?>" /><?php endif; ?>
-    <?php if ($interestId > 0): ?><input type="hidden" name="interest_id" value="<?= $interestId ?>" /><?php endif; ?>
-    <label for="qCompany" class="sr-only">Cari nama atau deskripsi Company</label>
-    <input type="search" id="qCompany" name="q" value="<?= e($q) ?>" placeholder="Cari Company, industri, atau minat" />
-    <button type="submit" aria-label="Cari"><?= icon('search', 22) ?></button>
-  </form>
-</div>
+  <div class="page-head search-head">
+    <h1>Cari Company</h1>
+    <form method="get" action="eo.php" class="search-pill" role="search">
+      <input type="hidden" name="tab" value="discover" />
+      <?php if ($industryId > 0): ?><input type="hidden" name="industry_id" value="<?= $industryId ?>" /><?php endif; ?>
+      <?php if ($city !== ''): ?><input type="hidden" name="city" value="<?= e($city) ?>" /><?php endif; ?>
+      <?php if ($interestId > 0): ?><input type="hidden" name="interest_id" value="<?= $interestId ?>" /><?php endif; ?>
+      <label for="qCompany" class="sr-only">Cari nama atau deskripsi Company</label>
+      <input type="search" id="qCompany" name="q" value="<?= e($q) ?>" placeholder="Cari Company, industri, atau minat" />
+      <button type="submit" aria-label="Cari"><?= icon('search', 22) ?></button>
+    </form>
+  </div>
 
-<div class="layout-filter">
-  <form method="get" action="eo.php" class="card filter-card" aria-labelledby="judulFilter">
-    <input type="hidden" name="tab" value="discover" />
-    <input type="hidden" name="q" value="<?= e($q) ?>" />
-    <h2 id="judulFilter">Filter</h2>
-    <div class="stack">
-      <div class="field">
-        <label for="fIndustry">Industri</label>
-        <select id="fIndustry" name="industry_id">
-          <option value="0">Semua industri</option>
-          <?php foreach ($industries as $ind): ?>
-            <option value="<?= (int)$ind['industry_id'] ?>" <?= $industryId === (int)$ind['industry_id'] ? 'selected' : '' ?>><?= e($ind['name']) ?></option>
-          <?php endforeach; ?>
-        </select>
+  <div class="layout-filter">
+    <form method="get" action="eo.php" class="card filter-card" aria-labelledby="judulFilter">
+      <input type="hidden" name="tab" value="discover" />
+      <input type="hidden" name="q" value="<?= e($q) ?>" />
+      <h2 id="judulFilter">Filter</h2>
+      <div class="stack">
+        <div class="field">
+          <label for="fIndustry">Industri</label>
+          <select id="fIndustry" name="industry_id">
+            <option value="0">Semua industri</option>
+            <?php foreach ($industries as $ind): ?>
+              <option value="<?= (int)$ind['industry_id'] ?>" <?= $industryId === (int)$ind['industry_id'] ? 'selected' : '' ?>><?= e($ind['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fCity">Kota</label>
+          <input type="text" id="fCity" name="city" value="<?= e($city) ?>" placeholder="Contoh: Jakarta" list="cityList" />
+          <datalist id="cityList"><?php foreach (CITY_OPTIONS as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?></datalist>
+        </div>
+        <div class="field">
+          <label for="fInterest">Minat sponsorship</label>
+          <select id="fInterest" name="interest_id">
+            <option value="0">Semua minat</option>
+            <?php foreach ($interests as $int): ?>
+              <option value="<?= (int)$int['interest_id'] ?>" <?= $interestId === (int)$int['interest_id'] ? 'selected' : '' ?>><?= e($int['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary w-full">Terapkan Filter</button>
+        <?php if ($q !== '' || $industryId > 0 || $city !== '' || $interestId > 0): ?>
+          <a href="eo.php?tab=discover" class="btn btn-ghost w-full text-danger">Hapus Filter</a>
+        <?php endif; ?>
       </div>
-      <div class="field">
-        <label for="fCity">Kota</label>
-        <input type="text" id="fCity" name="city" value="<?= e($city) ?>" placeholder="Contoh: Jakarta" list="cityList" />
-        <datalist id="cityList"><?php foreach (CITY_OPTIONS as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?></datalist>
-      </div>
-      <div class="field">
-        <label for="fInterest">Minat sponsorship</label>
-        <select id="fInterest" name="interest_id">
-          <option value="0">Semua minat</option>
-          <?php foreach ($interests as $int): ?>
-            <option value="<?= (int)$int['interest_id'] ?>" <?= $interestId === (int)$int['interest_id'] ? 'selected' : '' ?>><?= e($int['name']) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-primary w-full">Terapkan Filter</button>
-      <?php if ($q !== '' || $industryId > 0 || $city !== '' || $interestId > 0): ?>
-        <a href="eo.php?tab=discover" class="btn btn-ghost w-full text-danger">Hapus Filter</a>
-      <?php endif; ?>
-    </div>
-  </form>
+    </form>
 
-  <section aria-labelledby="judulHasil">
-    <h2 id="judulHasil" class="sr-only">Hasil pencarian</h2>
-    <p class="muted mb-12" aria-live="polite"><?= count($companies) ?> Company ditemukan</p>
-    <?php if (empty($companies)): ?>
-      <div class="card empty-state">
-        <span class="empty-icon"><?= icon('search', 86) ?></span>
-        <h3>Tidak ada hasil</h3>
-        <p>Coba kata kunci lain atau hapus filter.</p>
-        <a href="eo.php?tab=discover" class="btn btn-danger btn-empty">Hapus Filter</a>
-      </div>
-    <?php else: ?>
-      <div class="result-list">
-        <?php foreach ($companies as $c): $isSaved = in_array((int)$c['company_id'], $savedIds, true); ?>
-          <article class="result-row">
-            <div class="result-who">
-              <?= entity_avatar($c['name'], $c['logo_ref'] ?? null, 'md') ?>
-              <div class="list-row-main">
-                <h3><a href="eo.php?tab=discover&amp;company_id=<?= (int)$c['company_id'] ?>" style="color:inherit"><?= e($c['name']) ?></a></h3>
-                <p><?= e($c['industry']) ?> · <?= e($c['location']) ?></p>
+    <section aria-labelledby="judulHasil">
+      <h2 id="judulHasil" class="sr-only">Hasil pencarian</h2>
+      <p class="muted mb-12" aria-live="polite"><?= count($companies) ?> Company ditemukan</p>
+      <?php if (empty($companies)): ?>
+        <div class="card empty-state">
+          <span class="empty-icon"><?= icon('search', 86) ?></span>
+          <h3>Tidak ada hasil</h3>
+          <p>Coba kata kunci lain atau hapus filter.</p>
+          <a href="eo.php?tab=discover" class="btn btn-danger btn-empty">Hapus Filter</a>
+        </div>
+      <?php else: ?>
+        <div class="result-list">
+          <?php foreach ($companies as $c): $isSaved = in_array((int)$c['company_id'], $savedIds, true); ?>
+            <article class="result-row">
+              <div class="result-who">
+                <?= entity_photo_url($c['name']) ? event_thumb('lg', $c['name'], 'building') : entity_avatar($c['name'], $c['logo_ref'] ?? null, 'md') ?>
+                <div class="list-row-main">
+                  <h3><a href="eo.php?tab=discover&amp;company_id=<?= (int)$c['company_id'] ?>" style="color:inherit"><?= e($c['name']) ?></a></h3>
+                  <p><?= e($c['industry']) ?> · <?= e($c['location']) ?></p>
+                </div>
               </div>
-            </div>
-            <div class="result-meta"><b>Minat</b><?= e(mb_strimwidth($c['interest_names'] ?: '-', 0, 70, '…')) ?></div>
-            <div class="result-meta"><b>Tujuan</b><?= e(mb_strimwidth($c['objective_names'] ?: '-', 0, 70, '…')) ?></div>
-            <div class="result-actions">
-              <button type="button" class="btn-icon-pill" aria-pressed="<?= $isSaved ? 'true' : 'false' ?>" aria-label="<?= $isSaved ? 'Hapus dari tersimpan' : 'Simpan' ?> <?= e($c['name']) ?>"
-                      onclick="toggleSaveAjax(this, 'toggle_save_company', 'company_id', <?= (int)$c['company_id'] ?>)"><?= icon('bookmark', 20) ?></button>
-              <a href="eo.php?tab=discover&amp;company_id=<?= (int)$c['company_id'] ?>" class="btn btn-primary btn-sm">Lihat Profil</a>
-            </div>
-          </article>
-        <?php endforeach; ?>
-      </div>
-    <?php endif; ?>
-  </section>
-</div>
+              <div class="result-meta"><b>Minat</b><?= e(mb_strimwidth($c['interest_names'] ?: '-', 0, 70, '…')) ?></div>
+              <div class="result-meta"><b>Tujuan</b><?= e(mb_strimwidth($c['objective_names'] ?: '-', 0, 70, '…')) ?></div>
+              <div class="result-actions">
+                <button type="button" class="btn-icon-pill" aria-pressed="<?= $isSaved ? 'true' : 'false' ?>" aria-label="<?= $isSaved ? 'Hapus dari tersimpan' : 'Simpan' ?> <?= e($c['name']) ?>"
+                  onclick="toggleSaveAjax(this, 'toggle_save_company', 'company_id', <?= (int)$c['company_id'] ?>)"><?= icon('bookmark', 20) ?></button>
+                <a href="eo.php?tab=discover&amp;company_id=<?= (int)$c['company_id'] ?>" class="btn btn-primary btn-sm">Lihat Profil</a>
+              </div>
+            </article>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </section>
+  </div>
 <?php endif; ?>

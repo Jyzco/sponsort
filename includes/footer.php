@@ -1,12 +1,9 @@
 <?php
-/**
- * Penutup halaman: menutup layout ruang kerja, modal bersama (<dialog>), dan script.
- */
 ?>
 <?php if (!empty($isWorkspace)): ?>
-    </div><!-- /.workspace-content -->
+  </div><!-- /.workspace-content -->
   </main><!-- /.workspace-main -->
-</div><!-- /.app-shell -->
+  </div><!-- /.app-shell -->
 <?php endif; ?>
 
 <dialog class="modal" id="appModal" aria-labelledby="appModalTitle">
@@ -19,4 +16,5 @@
 
 <script src="assets/js/app.js"></script>
 </body>
+
 </html>
