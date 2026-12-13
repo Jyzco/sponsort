@@ -1,8 +1,5 @@
 <?php
-/**
- * Company Private Saved Events View (BR-05: private bookmarking without notifying EO)
- */
-/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
+/** @var array $user Disiapkan oleh controller */
 $uid = (int)$user['user_id'];
 
 $savedEvents = db_fetch_all(

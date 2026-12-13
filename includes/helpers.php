@@ -69,11 +69,7 @@ function initials(string $name): string
     return strtoupper(substr($parts[0], 0, 1) . substr($parts[1], 0, 1));
 }
 
-/**
- * Mengenkripsi isi pesan Discussion Room di sisi server menggunakan AES-256-GCM.
- * Menghentikan penyimpanan (throw RuntimeException) jika kunci belum dikonfigurasi
- * atau proses enkripsi gagal, tanpa fallback ke plaintext.
- */
+// Enkripsi pesan Discussion Room di server (AES-256-GCM); gagal tanpa fallback ke plaintext.
 function encrypt_chat_body(string $plaintext, int $conversationId): string
 {
     if (CHAT_ENC_KEY === '' || !extension_loaded('openssl') || !function_exists('openssl_encrypt')) {
@@ -83,15 +79,12 @@ function encrypt_chat_body(string $plaintext, int $conversationId): string
     $iv = random_bytes(12);
     $tag = '';
     $cipher = openssl_encrypt($plaintext, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, 'conv:' . $conversationId);
-    if ($cipher === false || $tag === '') {
+    if ($cipher === false || strlen($tag) !== 16) {
         throw new RuntimeException('Gagal mengenkripsi pesan. Penyimpanan pesan dibatalkan demi keamanan.');
     }
     return 'enc:v1:' . base64_encode($iv . $tag . $cipher);
 }
 
-/**
- * Mendekripsi isi pesan Discussion Room yang tersimpan dengan format AES-256-GCM (enc:v1:).
- */
 function decrypt_chat_body(string $stored, int $conversationId): string
 {
     if (!str_starts_with($stored, 'enc:v1:')) {
@@ -169,133 +162,106 @@ function compute_event_match_score(array $eventCats, array $eventAuds, string $e
     return min(98, $score);
 }
 
-/** Mengembalikan true jika runtime Vercel terhubung ke Vercel Blob. */
-function vercel_blob_enabled(): bool
+// Catat error teknis ke log server tanpa membocorkan path internal atau secret ke pengguna.
+function app_log_error(string $category, string $action, string $detail, ?string $reqId = null): string
 {
-    return IS_VERCEL && BLOB_READ_WRITE_TOKEN !== '' && function_exists('curl_init');
+    $id = $reqId ?: ('req_' . bin2hex(random_bytes(4)));
+    $clean = preg_replace('/[\r\n]+/', ' ', $detail);
+    error_log(sprintf('[SponSort][%s][%s][%s] %s', $id, $category, $action, mb_substr((string)$clean, 0, 500)));
+    return $id;
 }
 
-/** Mengambil Store ID dari token BLOB_READ_WRITE_TOKEN (format vercel_blob_rw_<storeId>_<secret>). */
-function vercel_blob_store_id(): ?string
+function is_post_max_size_exceeded(): bool
 {
-    $parts = explode('_', BLOB_READ_WRITE_TOKEN);
-    return (count($parts) >= 4 && $parts[3] !== '') ? $parts[3] : null;
+    return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+        && empty($_POST)
+        && empty($_FILES)
+        && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
 }
 
-/** Mengambil hostname store private Vercel Blob dari token BLOB_READ_WRITE_TOKEN. */
-function vercel_blob_store_host(): ?string
+function is_valid_calendar_date(string $value): bool
 {
-    $storeId = vercel_blob_store_id();
-    return $storeId !== null ? strtolower($storeId) . '.private.blob.vercel-storage.com' : null;
-}
-
-/** Mengunggah konten biner ke Vercel Blob (store private) melalui REST API native cURL (@vercel/blob v13). */
-function vercel_blob_put(string $pathname, string $binaryData, string $contentType): bool
-{
-    if (!vercel_blob_enabled()) {
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
         return false;
     }
-    $storeId = vercel_blob_store_id();
-    if ($storeId === null) {
-        return false;
-    }
-    $url = 'https://vercel.com/api/blob/?pathname=' . rawurlencode(ltrim($pathname, '/'));
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_CUSTOMREQUEST => 'PUT',
-        CURLOPT_POSTFIELDS => $binaryData,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 20,
-        CURLOPT_HTTPHEADER => [
-            'Authorization: Bearer ' . BLOB_READ_WRITE_TOKEN,
-            'x-api-version: 13',
-            'x-vercel-blob-store-id: ' . $storeId,
-            'x-vercel-blob-access: private',
-            'x-content-type: ' . $contentType,
-            'x-add-random-suffix: 0',
-            'x-content-length: ' . strlen($binaryData),
-            'Content-Type: ' . $contentType,
-        ],
-    ]);
-    $res = curl_exec($ch);
-    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    return $res !== false && $status >= 200 && $status < 300;
+    $dt = DateTimeImmutable::createFromFormat('Y-m-d', $value);
+    return $dt !== false && $dt->format('Y-m-d') === $value;
 }
 
-/** Mengunduh konten biner privat dari Vercel Blob dengan otorisasi Bearer token. */
-function vercel_blob_get(string $pathname): ?array
+// Terima bilangan bulat nonnegatif saja; tolak nilai negatif, desimal, atau melebihi batas.
+function parse_strict_nonneg_int(mixed $raw, int $max): ?int
 {
-    if (!vercel_blob_enabled()) {
+    $str = trim((string)$raw);
+    if ($str === '' || !preg_match('/^\d+$/', $str)) {
         return null;
     }
-    $host = vercel_blob_store_host();
-    if ($host === null) {
+    if (strlen($str) > 15) {
         return null;
     }
-    $url = 'https://' . $host . '/' . ltrim($pathname, '/');
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_TIMEOUT => 20,
-        CURLOPT_HTTPHEADER => [
-            'Authorization: Bearer ' . BLOB_READ_WRITE_TOKEN,
-        ],
-    ]);
-    $body = curl_exec($ch);
-    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $ctype = (string)(curl_getinfo($ch, CURLINFO_CONTENT_TYPE) ?: '');
-    curl_close($ch);
-    if ($body === false || $status !== 200) {
-        return null;
-    }
-    return ['body' => $body, 'content_type' => $ctype];
+    $val = filter_var($str, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => $max]]);
+    return $val === false ? null : (int)$val;
 }
 
-/** Menghapus objek lama dari Vercel Blob bila tersedia. */
-function vercel_blob_delete(string $pathname): void
+function map_upload_error_message(int $code, string $label, string $maxLabel): string
 {
-    if (!vercel_blob_enabled()) {
-        return;
-    }
-    $storeId = vercel_blob_store_id();
-    $host = vercel_blob_store_host();
-    if ($storeId === null || $host === null) {
-        return;
-    }
-    $blobUrl = 'https://' . $host . '/' . ltrim($pathname, '/');
-    $payload = json_encode(['urls' => [$blobUrl]]);
-    if ($payload === false) {
-        return;
-    }
-    $ch = curl_init('https://vercel.com/api/blob/delete');
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => $payload,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 10,
-        CURLOPT_HTTPHEADER => [
-            'Authorization: Bearer ' . BLOB_READ_WRITE_TOKEN,
-            'x-api-version: 13',
-            'x-vercel-blob-store-id: ' . $storeId,
-            'Content-Type: application/json',
-        ],
-    ]);
-    curl_exec($ch);
-    curl_close($ch);
+    return match ($code) {
+        UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => "$label melebihi batas ukuran ($maxLabel).",
+        UPLOAD_ERR_PARTIAL => "$label hanya terunggah sebagian. Silakan pilih ulang dan coba lagi.",
+        UPLOAD_ERR_NO_FILE => "$label wajib dipilih.",
+        UPLOAD_ERR_NO_TMP_DIR => 'Folder sementara upload server belum siap. Hubungi admin.',
+        UPLOAD_ERR_CANT_WRITE => 'Server gagal menulis file ke penyimpanan sementara. Hubungi admin.',
+        UPLOAD_ERR_EXTENSION => 'Unggahan diblokir oleh ekstensi PHP server.',
+        default => "Gagal mengunggah $label.",
+    };
 }
 
-/**
- * Memvalidasi dan menyimpan berkas proposal PDF (maks 5 MB, ekstensi .pdf, magic bytes %PDF-).
- * Berkas disimpan dengan nama acak agar tidak dapat ditebak secara langsung.
- */
+function delete_uploaded_file(string $dir, ?string $ref): void
+{
+    $ref = basename((string)$ref);
+    if ($ref === '') {
+        return;
+    }
+    $path = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $ref;
+    if (is_file($path)) {
+        @unlink($path);
+    }
+}
+
+function store_uploaded_local_file(array $file, string $targetDir, string $safeName, string $action, string $userFailMsg): string
+{
+    $tmp = (string)($file['tmp_name'] ?? '');
+    if (!is_dir($targetDir) && !@mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
+        app_log_error('upload', $action, 'Target upload directory could not be created');
+        throw new RuntimeException($userFailMsg);
+    }
+    if (!is_writable($targetDir)) {
+        app_log_error('upload', $action, 'Target upload directory is not writable');
+        throw new RuntimeException($userFailMsg);
+    }
+    if ($tmp === '' || !is_file($tmp) || !is_uploaded_file($tmp)) {
+        app_log_error('upload', $action, 'Uploaded temporary file is missing or invalid');
+        throw new RuntimeException($userFailMsg);
+    }
+    $dest = rtrim($targetDir, '/\\') . DIRECTORY_SEPARATOR . $safeName;
+    if (!@move_uploaded_file($tmp, $dest)) {
+        app_log_error('upload', $action, 'move_uploaded_file failed');
+        throw new RuntimeException($userFailMsg);
+    }
+    return $safeName;
+}
+
+// Validasi dan simpan proposal PDF (maks 5 MB, cek signature + struktur PDF) dengan nama acak.
 function handle_pdf_upload(array $file): array
 {
-    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('Gagal mengunggah berkas proposal PDF.');
+    $err = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($err !== UPLOAD_ERR_OK) {
+        throw new RuntimeException(map_upload_error_message($err, 'Dokumen proposal PDF', '5 MB'));
     }
-    if (($file['size'] ?? 0) <= 0 || $file['size'] > MAX_PDF_BYTES) {
+    $size = (int)($file['size'] ?? 0);
+    if ($size <= 0) {
+        throw new RuntimeException('File PDF kosong (0 byte). Pilih dokumen PDF yang valid.');
+    }
+    if ($size > MAX_PDF_BYTES) {
         throw new RuntimeException('Ukuran file PDF maksimal 5 MB.');
     }
     $origName = basename((string)($file['name'] ?? 'proposal.pdf'));
@@ -304,28 +270,30 @@ function handle_pdf_upload(array $file): array
         throw new RuntimeException('Dokumen proposal wajib berformat .pdf.');
     }
 
-    $fh = fopen($file['tmp_name'], 'rb');
-    $header = $fh ? fread($fh, 5) : '';
-    if ($fh) fclose($fh);
-    if ($header !== '%PDF-') {
+    $tmp = (string)($file['tmp_name'] ?? '');
+    $body = $tmp !== '' && is_file($tmp) ? @file_get_contents($tmp) : false;
+    if ($body === false || !str_starts_with($body, '%PDF-')) {
         throw new RuntimeException('File yang diunggah bukan dokumen PDF yang valid.');
+    }
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($tmp) ?: '';
+    if (!in_array($mime, ['application/pdf', 'application/x-pdf'], true)) {
+        throw new RuntimeException('Format internal file bukan PDF yang valid.');
+    }
+    $hasEof = str_contains(substr($body, -1024), '%%EOF');
+    $hasStructure = str_contains($body, 'obj') && (str_contains($body, '/Type') || str_contains($body, '/Root') || str_contains($body, 'xref'));
+    if (!$hasEof || !$hasStructure) {
+        throw new RuntimeException('File PDF tampak rusak atau tidak terbaca. Ekspor ulang PDF lalu unggah kembali.');
     }
 
     $safeName = 'prop-' . date('YmdHis') . '-' . bin2hex(random_bytes(5)) . '.pdf';
-    if (IS_VERCEL) {
-        $bytes = @file_get_contents($file['tmp_name']);
-        if ($bytes === false || !vercel_blob_put('proposals/' . $safeName, $bytes, 'application/pdf')) {
-            throw new RuntimeException('Penyimpanan cloud proposal belum siap. Hubungi administrator Vercel Blob.');
-        }
-    } else {
-        if (!is_dir(UPLOAD_PROPOSALS_DIR)) {
-            mkdir(UPLOAD_PROPOSALS_DIR, 0775, true);
-        }
-        $dest = UPLOAD_PROPOSALS_DIR . '/' . $safeName;
-        if (!move_uploaded_file($file['tmp_name'], $dest)) {
-            throw new RuntimeException('Tidak dapat menyimpan berkas PDF ke penyimpanan.');
-        }
-    }
+    store_uploaded_local_file(
+        $file,
+        UPLOAD_PROPOSALS_DIR,
+        $safeName,
+        'send_proposal',
+        'PDF belum dapat disimpan. Coba kembali atau hubungi admin.'
+    );
 
     return [
         'document_ref' => $safeName,
@@ -333,99 +301,83 @@ function handle_pdf_upload(array $file): array
     ];
 }
 
+function validate_and_store_image_upload(
+    array $file,
+    int $maxBytes,
+    string $maxLabel,
+    string $label,
+    string $prefix,
+    string $targetDir,
+    string $action,
+    string $failMsg
+): string {
+    $err = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($err !== UPLOAD_ERR_OK) {
+        throw new RuntimeException(map_upload_error_message($err, $label, $maxLabel));
+    }
+    $size = (int)($file['size'] ?? 0);
+    if ($size <= 0) {
+        throw new RuntimeException("$label kosong (0 byte). Pilih file gambar yang valid.");
+    }
+    if ($size > $maxBytes) {
+        throw new RuntimeException("Ukuran $label maksimal $maxLabel.");
+    }
+    $tmp = (string)($file['tmp_name'] ?? '');
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $tmp !== '' && is_file($tmp) ? ($finfo->file($tmp) ?: '') : '';
+    $allowed = [
+        'image/png' => 'png',
+        'image/jpeg' => 'jpg',
+        'image/webp' => 'webp',
+    ];
+    if (!isset($allowed[$mime]) || @getimagesize($tmp) === false) {
+        throw new RuntimeException("$label harus berupa gambar PNG, JPG, atau WEBP yang valid.");
+    }
+    $safeName = $prefix . '-' . date('YmdHis') . '-' . bin2hex(random_bytes(5)) . '.' . $allowed[$mime];
+    return store_uploaded_local_file($file, $targetDir, $safeName, $action, $failMsg);
+}
+
 function handle_logo_upload(array $file): string
 {
-    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('Gagal mengunggah logo.');
-    }
-    if (($file['size'] ?? 0) <= 0 || $file['size'] > MAX_LOGO_BYTES) {
-        throw new RuntimeException('Ukuran logo maksimal 2 MB.');
-    }
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = $finfo->file($file['tmp_name']);
-    $allowed = [
-        'image/png' => 'png',
-        'image/jpeg' => 'jpg',
-        'image/webp' => 'webp',
-    ];
-    if (!isset($allowed[$mime])) {
-        throw new RuntimeException('Logo harus berupa gambar PNG, JPG, atau WEBP.');
-    }
-    $safeName = 'logo-' . date('YmdHis') . '-' . bin2hex(random_bytes(5)) . '.' . $allowed[$mime];
-    if (IS_VERCEL) {
-        $bytes = @file_get_contents($file['tmp_name']);
-        if ($bytes === false || !vercel_blob_put('logos/' . $safeName, $bytes, $mime)) {
-            throw new RuntimeException('Gagal mengunggah logo ke penyimpanan cloud.');
-        }
-        return $safeName;
-    }
-    if (!is_dir(UPLOAD_LOGOS_DIR)) {
-        mkdir(UPLOAD_LOGOS_DIR, 0775, true);
-    }
-    $dest = UPLOAD_LOGOS_DIR . '/' . $safeName;
-    if (!move_uploaded_file($file['tmp_name'], $dest)) {
-        throw new RuntimeException('Gagal menyimpan file logo.');
-    }
-    return $safeName;
+    return validate_and_store_image_upload(
+        $file,
+        MAX_LOGO_BYTES,
+        '2 MB',
+        'Logo',
+        'logo',
+        UPLOAD_LOGOS_DIR,
+        'update_profile',
+        'Logo belum dapat disimpan ke penyimpanan. Coba kembali atau hubungi admin.'
+    );
 }
 
-/**
- * Foto Event opsional dari form Buat/Edit Event.
- * Mengembalikan nama file yang disimpan di UPLOAD_EVENT_COVERS_DIR atau Vercel Blob.
- */
 function handle_event_cover_upload(array $file): string
 {
-    $err = $file['error'] ?? UPLOAD_ERR_NO_FILE;
-    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
-        throw new RuntimeException('Ukuran foto Event maksimal 5 MB.');
-    }
-    if ($err !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('Gagal mengunggah foto Event. Coba pilih ulang fotonya.');
-    }
-    if (($file['size'] ?? 0) <= 0 || $file['size'] > MAX_EVENT_COVER_BYTES) {
-        throw new RuntimeException('Ukuran foto Event maksimal 5 MB.');
-    }
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = $finfo->file($file['tmp_name']);
-    $allowed = [
-        'image/png' => 'png',
-        'image/jpeg' => 'jpg',
-        'image/webp' => 'webp',
-    ];
-    if (!isset($allowed[$mime]) || @getimagesize($file['tmp_name']) === false) {
-        throw new RuntimeException('Foto Event harus berupa gambar JPG, PNG, atau WEBP.');
-    }
-    $safeName = 'event-' . date('YmdHis') . '-' . bin2hex(random_bytes(5)) . '.' . $allowed[$mime];
-    if (IS_VERCEL) {
-        $bytes = @file_get_contents($file['tmp_name']);
-        if ($bytes === false || !vercel_blob_put('event-covers/' . $safeName, $bytes, $mime)) {
-            throw new RuntimeException('Gagal menyimpan foto Event ke penyimpanan cloud.');
-        }
-        return $safeName;
-    }
-    if (!is_dir(UPLOAD_EVENT_COVERS_DIR)) {
-        mkdir(UPLOAD_EVENT_COVERS_DIR, 0775, true);
-    }
-    if (!move_uploaded_file($file['tmp_name'], UPLOAD_EVENT_COVERS_DIR . '/' . $safeName)) {
-        throw new RuntimeException('Gagal menyimpan foto Event.');
-    }
-    return $safeName;
+    return validate_and_store_image_upload(
+        $file,
+        MAX_EVENT_COVER_BYTES,
+        '5 MB',
+        'Foto Event',
+        'event',
+        UPLOAD_EVENT_COVERS_DIR,
+        'save_event_item',
+        'Foto Event belum dapat disimpan. Coba kembali atau hubungi admin.'
+    );
 }
 
-/** Hapus file foto Event lama (dipanggil setelah foto diganti, dihapus, atau Event dihapus). */
 function delete_event_cover_file(?string $ref): void
 {
-    $ref = basename((string)$ref);
-    if ($ref === '') {
-        return;
-    }
-    if (vercel_blob_enabled()) {
-        vercel_blob_delete('event-covers/' . $ref);
-    }
-    $path = UPLOAD_EVENT_COVERS_DIR . '/' . $ref;
-    if (is_file($path)) {
-        @unlink($path);
-    }
+    delete_uploaded_file(UPLOAD_EVENT_COVERS_DIR, $ref);
+}
+
+function delete_logo_file(?string $ref): void
+{
+    delete_uploaded_file(UPLOAD_LOGOS_DIR, $ref);
+}
+
+function delete_proposal_file(?string $ref): void
+{
+    delete_uploaded_file(UPLOAD_PROPOSALS_DIR, $ref);
 }
 
 function generate_sample_pdf(string $destPath, string $eventTitle, string $eoName, string $location, string $fundingStr): void
@@ -497,13 +449,10 @@ function get_flash(): ?array
     return $f;
 }
 
-function redirect_with_flash(string $url, string $type, string $message): never
+function redirect_with_flash(string $url, string $type, string $message, int $statusCode = 303): never
 {
     set_flash($type, $message);
-    if (IS_VERCEL && session_status() === PHP_SESSION_ACTIVE) {
-        session_write_close();
-    }
-    header('Location: ' . $url);
+    header('Location: ' . $url, true, $statusCode);
     exit;
 }
 

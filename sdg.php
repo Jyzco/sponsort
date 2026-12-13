@@ -1,8 +1,4 @@
 <?php
-/**
- * Halaman Dampak SDG (SDG 8 & SDG 17) yang merangkum agregasi event terpublikasi
- * serta metrik kolaborasi dari database aktual secara langsung.
- */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
@@ -63,7 +59,7 @@ require __DIR__ . '/includes/header.php';
       <div class="status-num is-new">
         <span class="status-num-label">Total Nilai Proposal Disetujui</span>
         <b class="num-sm"><?= format_rupiah($partnerMetrics['accepted_funding'] ?? 0) ?></b>
-        <small>Nominal pengajuan pada proposal yang disetujui</small>
+        <small>Total nominal pengajuan pada proposal berstatus ACCEPTED (bukan pencairan dana)</small>
       </div>
       <div class="status-num is-review">
         <span class="status-num-label">Diskusi aktif</span>

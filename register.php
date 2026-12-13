@@ -3,7 +3,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
 if (current_user()) {
-    header('Location: ' . role_workspace_url(current_user()['role']));
+    header('Location: ' . role_workspace_url(current_user()['role']), true, 303);
     exit;
 }
 
@@ -25,11 +25,22 @@ $draft = $_SESSION['reg_draft'] ?? [
     'show_contact' => 0,
 ];
 
-if ($step === 1 && $_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['role'])) {
-    $requestedRole = strtoupper(trim((string)$_GET['role']));
-    if (in_array($requestedRole, ['EO', 'COMPANY'], true)) {
-        $draft['role'] = $requestedRole;
-        $_SESSION['reg_draft'] = $draft;
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if ($step === 2 && (empty($draft['email']) || empty($draft['password_hash']))) {
+        header('Location: register.php?step=1', true, 303);
+        exit;
+    }
+    if ($step === 3 && (empty($draft['email']) || empty($draft['password_hash']) || empty($draft['name']) || empty($draft['type_or_industry_id']))) {
+        $targetStep = (empty($draft['email']) || empty($draft['password_hash'])) ? 1 : 2;
+        header('Location: register.php?step=' . $targetStep, true, 303);
+        exit;
+    }
+    if ($step === 1 && isset($_GET['role'])) {
+        $requestedRole = strtoupper(trim((string)$_GET['role']));
+        if (in_array($requestedRole, ['EO', 'COMPANY'], true)) {
+            $draft['role'] = $requestedRole;
+            $_SESSION['reg_draft'] = $draft;
+        }
     }
 }
 
@@ -40,12 +51,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postStep = (int)($_POST['step'] ?? 1);
 
     if ($postStep === 1) {
-        $role = ($_POST['role'] ?? '') === 'COMPANY' ? 'COMPANY' : 'EO';
+        $rawRole = strtoupper(trim((string)($_POST['role'] ?? '')));
         $email = strtolower(trim((string)($_POST['email'] ?? '')));
         $pass = (string)($_POST['password'] ?? '');
         $confirm = (string)($_POST['confirm_password'] ?? '');
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!in_array($rawRole, ['EO', 'COMPANY'], true)) {
+            $error = 'Pilihan peran tidak valid. Pilih Event Organizer atau Company.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 255) {
             $error = 'Format email tidak valid.';
         } elseif (strlen($pass) < 8) {
             $error = 'Kata sandi minimal 8 karakter.';
@@ -56,23 +69,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($exists) {
                 $error = 'Email tersebut sudah terdaftar. Silakan login atau gunakan email lain.';
             } else {
-                $draft['role'] = $role;
+                $draft['role'] = $rawRole;
                 $draft['email'] = $email;
                 // Confirm password validated here and never stored (FR-02)
                 $draft['password_hash'] = password_hash($pass, PASSWORD_BCRYPT);
                 $_SESSION['reg_draft'] = $draft;
-                header('Location: register.php?step=2');
+                header('Location: register.php?step=2', true, 303);
                 exit;
             }
+        }
+        if (in_array($rawRole, ['EO', 'COMPANY'], true)) {
+            $draft['role'] = $rawRole;
         }
         $step = 1;
     } elseif ($postStep === 2) {
         if (empty($draft['email']) || empty($draft['password_hash'])) {
-            header('Location: register.php?step=1');
+            header('Location: register.php?step=1', true, 303);
             exit;
         }
         $name = trim((string)($_POST['name'] ?? ''));
-        $typeOrInd = (int)($_POST['type_or_industry_id'] ?? 0);
+        $typeOrInd = parse_strict_nonneg_int($_POST['type_or_industry_id'] ?? '0', 999999999) ?? 0;
         $desc = trim((string)($_POST['description'] ?? ''));
         $location = trim((string)($_POST['location'] ?? ''));
         $website = trim((string)($_POST['website'] ?? ''));
@@ -81,40 +97,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $picContact = trim((string)($_POST['pic_contact'] ?? ''));
         $showContact = !empty($_POST['show_contact']) ? 1 : 0;
 
-        if (mb_strlen($name) < 3) {
-            $error = 'Nama organisasi / perusahaan minimal 3 karakter.';
-        } elseif ($typeOrInd <= 0) {
-            $error = $draft['role'] === 'COMPANY' ? 'Pilih industri perusahaan.' : 'Pilih tipe organisasi EO.';
-        } elseif (mb_strlen($desc) < 15) {
-            $error = 'Deskripsi singkat minimal 15 karakter agar calon partner memahami profil Anda.';
-        } elseif ($location === '') {
-            $error = 'Kota/daerah wajib diisi (tanpa alamat lengkap demi privasi).';
+        $validTypeRow = $typeOrInd > 0
+            ? ($draft['role'] === 'COMPANY'
+                ? db_fetch_one('SELECT industry_id FROM industry WHERE industry_id = ? AND is_active = 1 LIMIT 1', 'i', [$typeOrInd])
+                : db_fetch_one('SELECT organization_type_id FROM organization_type WHERE organization_type_id = ? AND is_active = 1 LIMIT 1', 'i', [$typeOrInd]))
+            : null;
+        $websiteBad = false;
+        if ($website !== '') {
+            $scheme = strtolower((string)parse_url($website, PHP_URL_SCHEME));
+            if (mb_strlen($website) > 500 || !filter_var($website, FILTER_VALIDATE_URL) || !in_array($scheme, ['http', 'https'], true)) {
+                $websiteBad = true;
+            }
+        }
+
+        if (mb_strlen($name) < 3 || mb_strlen($name) > 150) {
+            $error = 'Nama organisasi / perusahaan harus 3 sampai 150 karakter.';
+        } elseif (!$validTypeRow) {
+            $error = $draft['role'] === 'COMPANY' ? 'Pilih industri perusahaan yang valid.' : 'Pilih tipe organisasi EO yang valid.';
+        } elseif (mb_strlen($desc) < 15 || mb_strlen($desc) > 2000) {
+            $error = 'Deskripsi singkat harus 15 sampai 2000 karakter.';
+        } elseif ($location === '' || mb_strlen($location) > 100) {
+            $error = 'Kota/daerah wajib diisi (maks. 100 karakter).';
+        } elseif ($websiteBad) {
+            $error = 'URL website harus diawali http:// atau https:// (maks. 500 karakter).';
+        } elseif (mb_strlen($social) > 500 || mb_strlen($picName) > 150 || mb_strlen($picContact) > 150) {
+            $error = 'Media sosial atau data PIC melebihi batas karakter.';
         } else {
-            $draft['name'] = mb_substr($name, 0, 150);
+            $draft['name'] = $name;
             $draft['type_or_industry_id'] = $typeOrInd;
-            $draft['description'] = mb_substr($desc, 0, 2000);
-            $draft['location'] = mb_substr($location, 0, 100);
-            $draft['website'] = mb_substr($website, 0, 500);
-            $draft['social_media'] = mb_substr($social, 0, 500);
-            $draft['pic_name'] = mb_substr($picName, 0, 150);
-            $draft['pic_contact'] = mb_substr($picContact, 0, 150);
+            $draft['description'] = $desc;
+            $draft['location'] = $location;
+            $draft['website'] = $website;
+            $draft['social_media'] = $social;
+            $draft['pic_name'] = $picName;
+            $draft['pic_contact'] = $picContact;
             $draft['show_contact'] = $showContact;
             $_SESSION['reg_draft'] = $draft;
-            header('Location: register.php?step=3');
+            header('Location: register.php?step=3', true, 303);
             exit;
         }
         $step = 2;
     } elseif ($postStep === 3) {
-        if (empty($draft['email']) || empty($draft['name'])) {
-            header('Location: register.php?step=1');
+        if (empty($draft['email']) || empty($draft['password_hash']) || empty($draft['name']) || empty($draft['type_or_industry_id'])) {
+            header('Location: register.php?step=1', true, 303);
             exit;
         }
-        $prefA = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['pref_a'] ?? [])))));
-        $prefB = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['pref_b'] ?? [])))));
+        $isCmpReg = $draft['role'] === 'COMPANY';
+        $activeA = array_map('intval', array_column(
+            $isCmpReg
+                ? db_fetch_all('SELECT interest_id AS id FROM sponsorship_interest WHERE is_active = 1')
+                : db_fetch_all('SELECT category_id AS id FROM event_category WHERE is_active = 1'),
+            'id'
+        ));
+        $activeB = array_map('intval', array_column(
+            $isCmpReg
+                ? db_fetch_all('SELECT objective_id AS id FROM sponsorship_objective WHERE is_active = 1')
+                : db_fetch_all('SELECT audience_id AS id FROM target_audience WHERE is_active = 1'),
+            'id'
+        ));
 
-        // Enforce BR-17..BR-20: min 3 and min 2
-        if (count($prefA) < 3 || count($prefB) < 2) {
-            $error = $draft['role'] === 'COMPANY'
+        $prefA = [];
+        $badA = false;
+        foreach ((array)($_POST['pref_a'] ?? []) as $item) {
+            $id = parse_strict_nonneg_int($item, 999999999);
+            if ($id === null || $id <= 0 || !in_array($id, $activeA, true)) {
+                $badA = true;
+            } elseif (!in_array($id, $prefA, true)) {
+                $prefA[] = $id;
+            }
+        }
+        $prefB = [];
+        $badB = false;
+        foreach ((array)($_POST['pref_b'] ?? []) as $item) {
+            $id = parse_strict_nonneg_int($item, 999999999);
+            if ($id === null || $id <= 0 || !in_array($id, $activeB, true)) {
+                $badB = true;
+            } elseif (!in_array($id, $prefB, true)) {
+                $prefB[] = $id;
+            }
+        }
+
+        if ($badA || $badB) {
+            $error = 'Terdapat pilihan preferensi yang tidak valid atau sudah nonaktif.';
+            $step = 3;
+        } elseif (count($prefA) < 3 || count($prefB) < 2) {
+            $error = $isCmpReg
                 ? 'Company wajib memilih minimal 3 Sponsorship Interests dan 2 Sponsorship Objectives.'
                 : 'Event Organizer wajib memilih minimal 3 Event Categories dan 2 Target Audiences.';
             $step = 3;
@@ -186,10 +253,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect_with_flash(
                     role_workspace_url($draft['role']),
                     'success',
-                    'Pendaftaran berhasil! Akun berstatus PENDING review Admin (mode explore aktif).'
+                    'Pendaftaran berhasil! Akun berstatus PENDING review Admin (mode explore aktif).',
+                    303
                 );
+            } catch (mysqli_sql_exception $e) {
+                app_log_error('db', 'register_step3', $e->getMessage());
+                $error = ((int)$e->getCode() === 1062)
+                    ? 'Email tersebut sudah terdaftar. Silakan kembali ke Langkah 1 dan gunakan email lain.'
+                    : 'Gagal menyelesaikan pendaftaran. Silakan periksa data lalu coba lagi.';
+                $step = 3;
             } catch (Throwable $e) {
-                $error = 'Gagal menyelesaikan pendaftaran: ' . $e->getMessage();
+                app_log_error('db', 'register_step3', $e->getMessage());
+                $error = 'Gagal menyelesaikan pendaftaran. Silakan coba lagi.';
                 $step = 3;
             }
         }

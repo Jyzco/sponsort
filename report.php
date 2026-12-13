@@ -106,7 +106,7 @@ require __DIR__ . '/includes/header.php';
               </tr>
               <tr>
                 <th>Alasan / Catatan</th>
-                <td><?= e($prop['reason_label'] ?: '-') ?><?= !empty($prop['response_note']) ? ' — ' . e($prop['response_note']) : '' ?></td>
+                <td><?= e($prop['reason_label'] ?: '-') ?><?= !empty($prop['response_note']) ? ' - ' . e($prop['response_note']) : '' ?></td>
               </tr>
             <?php endif; ?>
           </tbody>

@@ -1,172 +1,108 @@
-# SponSort: Platform Digital Pencarian dan Pengajuan Sponsorship
+# SponSort - Platform Pencarian dan Pengajuan Sponsorship
 
 **Sort The SponSort and Make It Short.**
-Aplikasi web dinamis berbasis **Native PHP (tanpa framework)** dan **MySQLi (MariaDB/MySQL)** untuk mempertemukan **Event Organizer (EO)** dan **Company / Brand Sponsor** secara terstruktur, transparan, dan terukur.
+
+SponSort adalah aplikasi web berbasis database yang mempertemukan Event Organizer (EO) dengan Company sponsor. EO mempublikasikan Event dan mengirim proposal PDF, Company menelusuri Event yang sesuai dan meninjau proposal masuk, lalu keduanya berkomunikasi lewat ruang Diskusi.
+
+Proyek ini dikembangkan untuk Final Project mata kuliah **Programming for Business (PFB)** menggunakan PHP 8.2+ native dan MySQLi dengan fokus SDG 8 (Decent Work and Economic Growth) serta SDG 17 (Partnerships for the Goals).
 
 ---
 
-## 1. Kebutuhan Software & Ekstensi PHP
+## SDG yang Didukung
 
-Aplikasi dirancang untuk berjalan langsung secara lokal menggunakan **XAMPP** tanpa `npm install`, Composer, atau Docker.
+- **SDG 8 (Target 8.3 & 8.6):** Membuka akses pendanaan sponsorship yang terstruktur bagi panitia mahasiswa, komunitas lokal, dan UMKM agar tidak bergantung pada koneksi pribadi.
+- **SDG 17 (Target 17.17):** Mendukung kemitraan antara penyelenggara acara dan perusahaan lewat preferensi yang jelas, status proposal terbuka, dan persetujuan Partner Kami.
 
-| Komponen | Keterangan |
-|---|---|
-| Environment | XAMPP (Apache + MariaDB/MySQL + phpMyAdmin) |
-| PHP | PHP 8.2+ |
-| Database | MariaDB 10.4+ / MySQL |
-| Ekstensi PHP Wajib | `mysqli`, `mysqlnd`, `mbstring`, `openssl`, `fileinfo` |
+Halaman `sdg.php` menampilkan rekap dampak langsung dari data di basis data.
 
 ---
 
-## 2. Panduan Instalasi Lokal (XAMPP)
+## Teknologi
 
-### A. Lokasi Folder Proyek
-Ekstrak folder `SPONSORT/` ke dalam direktori `htdocs` XAMPP Anda:
-- **Windows:** `C:\xampp\htdocs\SPONSORT\`
-- **macOS:** `/Applications/XAMPP/xamppfiles/htdocs/SPONSORT/`
+- **Frontend:** HTML5, CSS3 (`assets/css/`), JavaScript vanilla (`assets/js/app.js`)
+- **Backend:** PHP 8.2+ native tanpa framework
+- **Database:** MySQL / MariaDB lewat ekstensi `mysqli` dengan prepared statements
+- **Server Lokal:** XAMPP (Apache + MariaDB + phpMyAdmin)
 
-### B. Jalankan Server & Import Database
-1. Buka **XAMPP Control Panel / XAMPP Manager**, lalu jalankan **Apache** dan **MySQL**.
-2. Buka **phpMyAdmin** di browser (`http://localhost/phpmyadmin`).
-3. Pilih menu **Import**, lalu pilih berkas:
-   `database/sponsort_export.sql`
-4. Klik **Import / Go** untuk membuat database `sponsort_db` beserta seluruh 24 tabel, 6 SQL views, kolom `cover_ref`, dan data contoh.
-
-> **Peringatan Penting Database:**
-> Jangan menjalankan `database/sponsort.sql` (berisi `DROP DATABASE`) atau `database/seed.php` (berisi `TRUNCATE TABLE`) pada database yang sudah memiliki data aktif karena keduanya akan menghapus seluruh data sebelumnya. Untuk evaluasi atau demo awal, cukup import `database/sponsort_export.sql`.
-
-### C. Konfigurasi Lokal
-1. Periksa berkas `includes/config.local.php`. Jika belum ada, salin dari `includes/config.local.example.php`:
-   - `CHAT_ENC_KEY` sudah disesuaikan pada konfigurasi lokal demo agar pesan contoh di `database/sponsort_export.sql` dapat langsung dibaca. Untuk deployment non-lokal, ganti dengan kunci acak baru.
-2. Periksa kredensial default XAMPP pada `includes/config.php` (atau override di `includes/config.local.php` jika port/password XAMPP Anda berbeda):
-   - Host: `127.0.0.1`
-   - Port: `3306`
-   - Username: `root`
-   - Password: *(kosong)*
-   - Database: `sponsort_db`
-3. Pastikan `assets/js/app.js` tersedia dan folder `assets/uploads/` memiliki izin tulis.
-
-### D. Akses Aplikasi
-Buka browser dan kunjungi:
-- `http://localhost/SPONSORT/` (atau `http://localhost:<PORT>/SPONSORT/` jika Apache berjalan di port selain 80).
+Ekstensi PHP yang digunakan sudah tersedia di XAMPP bawaan: `mysqli`, `mysqlnd`, `mbstring`, `openssl` (enkripsi pesan AES-256-GCM), dan `fileinfo` (validasi unggahan).
 
 ---
 
-## 3. Panduan Deployment Cloud (Vercel + Cloud MySQL)
+## Fitur Utama
 
-Aplikasi tetap memakai **Native PHP + MySQLi** (`vercel-php`) di Vercel dan dapat dihubungkan ke database Cloud MySQL 8.0 / MariaDB / TiDB Cloud / Aiven tanpa mengubah kode aplikasi:
+1. **Event Management (CRUD):** EO membuat, mengedit, mempublikasikan, menutup, atau menghapus Event beserta foto cover opsional (`eo.php`, `views/eo/events.php`).
+2. **Sponsorship Discovery:** Pencarian dan filter dua arah antara Event dan Company dengan skor kecocokan berbasis aturan (`views/company/discover.php`, `views/eo/discover.php`).
+3. **Proposal Management:** EO mengunggah proposal PDF dan nominal pengajuan; alur status `NEW` -> `IN_REVIEW` -> `ACCEPTED` / `REJECTED` beserta alasan penolakan (`eo.php`, `company.php`).
+4. **Opportunity Shortlisting:** Simpan Event atau Company secara privat tanpa mengirim notifikasi ke pihak lain (`api/action.php`).
+5. **Partnership Communication:** Tombol "I'm Interested" dan ruang Diskusi terenkripsi AES-256-GCM di sisi server (`company.php`, `api/action.php`, `views/shared/messages.php`).
+6. **Partner Display Approval:** EO menyetujui atau menolak penampilan logonya pada bagian "Partner Kami" milik Company (`eo.php`, `views/eo/partner_approvals.php`).
 
-1. **Siapkan Cloud MySQL & Import Skema:**
-   - Buat database MySQL/MariaDB cloud (misalnya TiDB Cloud Starter atau Aiven for MySQL).
-   - Import berkas `database/sponsort_export.sql` (**24 tabel, 34 foreign key, 6 SQL views, dan data contoh**). File ini sudah bersih dari `DEFINER` dan kompatibel dengan MySQL 8.0 / MariaDB / TiDB.
-2. **Atur Environment Variables di Vercel Project Settings:**
-   - `SPONSORT_DB_HOST`: hostname server Cloud MySQL
-   - `SPONSORT_DB_PORT`: port MySQL (mis. `4000` untuk TiDB Cloud atau port layanan Aiven)
-   - `SPONSORT_DB_USER`: username database
-   - `SPONSORT_DB_PASS`: password database
-   - `SPONSORT_DB_NAME`: nama database (mis. `sponsort_db`, `defaultdb`, atau `test`)
-   - `SPONSORT_DB_SSL`: isi `1` untuk koneksi SSL/TLS
-   - `SPONSORT_DB_SSL_CA`: *(opsional)* isi sertifikat CA PEM bila ingin verifikasi CA khusus
-   - `SPONSORT_CHAT_KEY`: kunci enkripsi pesan AES-256-GCM *(sudah terpasang di Vercel)*
-   - `BLOB_READ_WRITE_TOKEN`: token store privat Vercel Blob *(sudah terpasang di Vercel)*
-3. **Redeploy di Vercel:**
-   - Setelah seluruh variabel `SPONSORT_DB_*` disimpan untuk target Production (dan Preview bila perlu), jalankan **Redeploy** pada dashboard Vercel agar runtime PHP langsung terhubung ke Cloud MySQL.
+Fitur pendukung: registrasi 3 langkah, verifikasi akun dan Master Data oleh Admin (`admin.php`), notifikasi, edit profil, laporan siap cetak (`report.php`), serta halaman Dampak SDG (`sdg.php`).
 
 ---
 
-## 4. Akun Demo & Pengujian
+## Cara Menjalankan dengan XAMPP
 
-Seluruh akun demo di bawah ini tersedia setelah meng-import `database/sponsort_export.sql`, menggunakan password yang sama (`password123`), dan dapat langsung dicoba melalui tombol **atau coba akun demo** di halaman `login.php`:
-
-| Peran | Organisasi / Brand | Email | Password | Status & Cakupan |
-|---|---|---|---|---|
-| **Event Organizer (EO)** | Northstar Collective | `eo@northstar.id` | `password123` | **VERIFIED** (Kelola event CRUD, cari Company, kirim proposal PDF, setujui Partner Kami, Discussion Room) |
-| **Company / Sponsor** | Verdant Labs | `company@verdant.id` | `password123` | **VERIFIED** (Discovery event & skor rekomendasi, Save privat, I'm Interested, review/accept/reject proposal) |
-| **Admin / Moderator** | Admin SponSort | `admin@sponsort.id` | `password123` | **VERIFIED** (Verifikasi akun PENDING, aktivasi/nonaktivasi akun, kelola master data & ringkasan tabel) |
-| **Company (Pending)** | Soluna Foods | `company@solunafoods.id` | `password123` | **PENDING** (Menguji pembatasan fitur sebelum akun diverifikasi Admin) |
-
-> Catatan: Akun demo dengan password bersama hanya ditujukan untuk pengujian dan demonstrasi lokal, bukan untuk deployment publik.
-
----
-
-## 5. Fitur Utama & Kesesuaian Teknologi
-
-### A. 6 Core Features + Admin
-1. **Event Management (CRUD lengkap di `eo.php`):** Membuat (`INSERT`), membaca (`SELECT`), mengubah (`UPDATE`), mempublikasikan, dan menghapus (`DELETE`) event dengan pemeriksaan kepemilikan `eo_id`.
-2. **Sponsorship Discovery (`eo.php`, `company.php`):** Pencarian Company dan Event lengkap dengan filter dan **Rule-Based Recommendation System** (`compute_event_match_score()` di `includes/helpers.php`, berbasis kecocokan lokasi, kategori event vs minat Company, serta kelengkapan target audiens; bukan AI/ML).
-3. **Proposal Management (`eo.php`, `company.php`, `file.php`):** Unggah proposal PDF, pengajuan nominal, pelacakan lifecycle (`NEW` ke `IN_REVIEW` saat dibuka Company, lalu `ACCEPTED` atau `REJECTED` beserta alasan).
-4. **Opportunity Shortlisting (`api/action.php`):** Simpan dan hapus Event atau Company secara privat tanpa memicu notifikasi ke pihak lain.
-5. **Partnership Communication (`api/action.php`, `views/shared/messages.php`):** Tombol *I'm Interested*, Discussion Room per Event/Proposal, dan pengiriman pesan real-time polling.
-6. **Partner Display Approval (`views/eo/partner_approvals.php`):** Persetujuan eksplisit EO sebelum nama atau identitas EO ditampilkan pada daftar Partner Kami milik Company.
-7. **Admin & Moderator (`admin.php`, `views/admin/`):** Verifikasi akun baru, aktivasi/nonaktivasi user, dan pengelolaan master data lookup.
-
-### B. Keamanan & Validasi
-- **SQL Injection Prevention:** Seluruh query berparameter menggunakan MySQLi prepared statements (`db_query()`, `bind_param()`).
-- **Password & Session Security:** `password_hash()` (bcrypt), `password_verify()`, `session_regenerate_id(true)`, cookie `HttpOnly` dan `SameSite=Lax`.
-- **CSRF & XSS Protection:** Token CSRF pada seluruh form POST dan request POST `api/action.php`, serta output escaping `htmlspecialchars()` melalui helper `e()`.
-- **Proteksi Proposal PDF Privat:** Akses langsung ke `assets/uploads/proposals/` diblokir via `.htaccess` dan `index.php` (HTTP 403), sehingga seluruh dokumen proposal hanya dapat dibuka lewat `file.php` setelah validasi kepemilikan EO, Company tujuan, atau Admin.
-- **Enkripsi Pesan Server-Side (AES-256-GCM):** Isi pesan Discussion Room dienkripsi di server (`encrypt_chat_body()` / `decrypt_chat_body()`) dengan kunci terpisah di `includes/config.local.php`. Jika kunci tidak tersedia atau enkripsi gagal, sistem membatalkan penyimpanan tanpa fallback ke plaintext. (Enkripsi ini dilakukan di server, bukan *end-to-end encryption* di sisi klien, dan Admin dibatasi agar tidak dapat membaca isi percakapan.)
-
-### C. Penyelarasan SDG (`sdg.php`)
-- **SDG 8 (Decent Work and Economic Growth, Target 8.3):** Membuka akses pendanaan dan kemitraan yang lebih merata bagi penyelenggara event kreatif, komunitas, mahasiswa, dan UMKM tanpa bergantung semata pada relasi pribadi.
-- **SDG 17 (Partnerships for the Goals, Target 17.17):** Mendorong kemitraan strategis antara EO dan perusahaan dengan proses pengajuan proposal serta komunikasi yang transparan.
-- Halaman `sdg.php` juga menampilkan sebaran event terpublikasi per SDG (termasuk SDG 4, SDG 12, SDG 3, SDG 5) dan metrik **Total Nilai Proposal Disetujui** yang dihitung dari nominal pengajuan pada proposal berstatus `ACCEPTED`.
+1. **Ekstrak ke `htdocs`:**
+   Salin folder proyek ke direktori `htdocs` XAMPP dengan nama `SPONSORT`:
+   - Windows: `C:\xampp\htdocs\SPONSORT\`
+   - macOS: `/Applications/XAMPP/xamppfiles/htdocs/SPONSORT/`
+2. **Jalankan Apache & MySQL:**
+   Buka XAMPP Control Panel lalu klik **Start** pada **Apache** dan **MySQL**.
+3. **Impor Database:**
+   - Buka `http://localhost/phpmyadmin`.
+   - Pilih tab **Import**, pilih file `database/sponsort_export.sql`, lalu jalankan impor (script otomatis membuat database `sponsort_db` lengkap dengan 24 tabel, 6 view, dan data contoh).
+   - Catatan: kredensial default di `includes/config.php` memakai `host=127.0.0.1`, `port=3306`, `user=root`, `password=''`, `db=sponsort_db`. Jika berbeda, buat/ubah di `includes/config.local.php`.
+4. **Buka Aplikasi:**
+   Akses `http://localhost/SPONSORT/` dari browser.
+5. **Konfigurasi PHP & Izin Folder XAMPP:**
+   - Pastikan di `php.ini` XAMPP nilai `file_uploads = On`, `upload_max_filesize` minimal `10M` (bawaan XAMPP `40M`), dan `post_max_size` minimal `16M` (bawaan XAMPP `40M`). Aplikasi membatasi logo maksimal 2 MB, foto Event maksimal 5 MB, dan proposal PDF maksimal 5 MB.
+   - Pastikan folder `assets/uploads/proposals/`, `assets/uploads/logos/`, dan `assets/uploads/event-covers/` dapat ditulis oleh Apache/PHP.
+   - Kunci enkripsi pesan demo lokal sudah tersedia di `includes/config.local.php` (jangan ubah nilainya jika ingin tetap membaca data chat contoh; lihat `includes/config.local.example.php` untuk deployment baru).
+6. **Reset Ulang Data Contoh (Opsional via CLI):**
+   ```bash
+   php database/seed.php
+   ```
 
 ---
 
-## 6. Struktur Folder
+## Akun Demo Siap Login
+
+Seluruh akun contoh menggunakan password **`password123`** (atau klik tombol Login Cepat pada halaman `login.php`):
+
+| Peran | Organisasi | Email | Status |
+|---|---|---|---|
+| Event Organizer | Northstar Collective | `eo@northstar.id` | `VERIFIED` |
+| Company Sponsor | Verdant Labs | `company@verdant.id` | `VERIFIED` |
+| Admin / Moderator | Tim Verifikasi SponSort | `admin@sponsort.id` | `VERIFIED` |
+| Company (Pending) | Soluna Foods | `company@solunafoods.id` | `PENDING` (Explore Mode) |
+
+---
+
+## Struktur Folder
 
 ```text
 SPONSORT/
-├── index.php
-├── login.php
-├── register.php
-├── logout.php
-├── dashboard.php
-├── eo.php
-├── company.php
-├── admin.php
-├── file.php
-├── sdg.php
-├── report.php
-├── README.md
-├── vercel.json
-├── .vercelignore
-├── api/
-│   ├── action.php
-│   └── router.php
-├── assets/
-│   ├── asset-image/
-│   ├── css/
-│   ├── js/
-│   │   └── app.js
-│   └── uploads/
-│       ├── event-covers/
-│       ├── logos/
-│       └── proposals/       (dilindungi .htaccess & index.php)
-├── database/                (dilindungi .htaccess)
-│   ├── sponsort_export.sql
-│   ├── sponsort.sql
-│   ├── seed.php
-│   └── migrations/
-├── docs/
-│   ├── DESIGN.md
-│   ├── PAGES.md
-│   └── PRODUCT.md
-├── includes/                (dilindungi .htaccess)
-│   ├── config.php
-│   ├── config.local.example.php
-│   ├── config.local.php
-│   ├── db.php
-│   ├── auth.php
-│   ├── helpers.php
-│   ├── header.php
-│   ├── footer.php
-│   ├── sidebar.php
-│   └── ui.php
-└── views/
-    ├── admin/
-    ├── company/
-    ├── eo/
-    └── shared/
+├── index.php                  # Landing page publik (statistik & event aktif dari DB)
+├── login.php, register.php    # Autentikasi & registrasi 3 langkah
+├── logout.php, dashboard.php  # Keluar sesi & pengalih workspace per peran
+├── eo.php, company.php        # Controller workspace EO & Company
+├── admin.php                  # Controller workspace Admin (verifikasi & master data)
+├── file.php                   # Pengiriman file terotorisasi (logo, cover, proposal PDF)
+├── report.php, sdg.php        # Laporan siap cetak & halaman Dampak SDG
+├── api/action.php             # Endpoint AJAX (bookmark privat, diskusi, notifikasi)
+├── includes/                  # Config, koneksi MySQLi, sesi & CSRF, helper, UI & layout
+├── views/                     # Tampilan per peran (admin/, company/, eo/, shared/)
+├── assets/                    # CSS, JS, asset gambar, dan folder uploads terproteksi
+├── database/                  # Skema SQL, ekspor siap impor, migrasi, & seeder CLI
+└── docs/                      # Dokumentasi proyek & Panduan Backend SponSort.docx
 ```
+
+---
+
+## Catatan Keamanan
+
+- **SQL Injection:** Seluruh query memakai prepared statements (`mysqli::prepare` + `bind_param`), dan nama tabel Master Data di `admin.php` dibatasi allowlist.
+- **XSS & CSRF:** Output HTML di-escape lewat `e()`, seluruh aksi ubah data wajib metode `POST` dan token CSRF (`require_csrf()` / `verify_csrf()`).
+- **Akses File Privat:** Folder `assets/uploads/` diblokir lewat `.htaccess`; proposal PDF hanya dikirim oleh `file.php` setelah validasi kepemilikan EO, Company tujuan, atau Admin.
+- **Privasi Diskusi:** Isi pesan dienkripsi AES-256-GCM sebelum masuk database (`CHAT_ENC_KEY` di `includes/config.local.php`), dan Admin ditolak membaca ruang Diskusi.

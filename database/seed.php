@@ -1,11 +1,9 @@
 <?php
-/**
- * SponSort Database Seeder & SQL Snapshot Builder
- * Run via CLI: php database/seed.php
- * Populates demo accounts (password: password123), events, proposals across all
- * 4 lifecycle states, AES-256-GCM encrypted chat messages, Partner Kami approvals,
- * notifications, saved items, and generates real sample PDF files.
- */
+// Seeder mengosongkan tabel transaksi (TRUNCATE), jadi dibatasi hanya lewat CLI.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('seed.php hanya bisa dijalankan lewat terminal: php database/seed.php');
+}
 
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';

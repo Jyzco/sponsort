@@ -1,11 +1,7 @@
 <?php
-/**
- * Lapisan koneksi dan helper query database MySQLi.
- * Seluruh query berparameter menggunakan prepared statements untuk mencegah SQL injection.
- */
+// Semua query lewat fungsi di sini menggunakan prepared statement untuk mencegah SQL injection.
 require_once __DIR__ . '/config.php';
 
-/** Menampilkan halaman atau JSON 503 yang aman ketika database belum terhubung. */
 function render_db_unavailable_response(): never
 {
     if (!headers_sent()) {
@@ -17,28 +13,32 @@ function render_db_unavailable_response(): never
         if (!headers_sent()) {
             header('Content-Type: application/json; charset=utf-8');
         }
-        echo json_encode(['ok' => false, 'error' => 'Database belum terhubung. Silakan coba lagi setelah konfigurasi database selesai.']);
+        echo json_encode(['ok' => false, 'error' => 'Database belum terhubung. Pastikan MySQL di XAMPP aktif dan database sudah diimpor.']);
         exit;
     }
     if (!headers_sent()) {
         header('Content-Type: text/html; charset=utf-8');
     }
-    echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">'
-        . '<title>SponSort - Koneksi Database Belum Tersedia</title>'
+    $dbName = htmlspecialchars(DB_NAME, ENT_QUOTES, 'UTF-8');
+    echo '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        . '<title>Database Belum Terhubung - SponSort</title>'
         . '<style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#FBFCFF;color:#081F5C;display:grid;place-items:center;min-height:100vh;padding:24px;}'
-        . '.card{max-width:520px;background:#fff;border:1px solid #D9E2F5;border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(8,31,92,.08);}'
-        . 'h1{margin:0 0 10px;font-size:1.35rem;line-height:1.3;}p{margin:0 0 18px;color:#334155;line-height:1.6;font-size:.96rem;}'
+        . 'main{max-width:540px;background:#fff;border:1px solid #D9E2F5;border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(8,31,92,.08);}'
+        . 'h1{margin:0 0 10px;font-size:1.35rem;line-height:1.3;}p,li{color:#334155;line-height:1.6;font-size:.95rem;}'
+        . 'ol{margin:0 0 16px;padding-left:20px;}li{margin:6px 0;}'
         . 'code{background:#EEF3FF;color:#081F5C;padding:2px 6px;border-radius:6px;font-size:.88em;}'
         . 'a.btn{display:inline-block;background:#081F5C;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;font-size:.92rem;}'
-        . '</style></head><body><main class="card">'
-        . '<h1>Koneksi Database Belum Tersedia</h1>'
-        . '<p>Server aplikasi SponSort sudah aktif, namun koneksi Cloud MySQL (<code>SPONSORT_DB_*</code>) belum dikonfigurasi atau sedang tidak dapat dijangkau.</p>'
-        . '<a class="btn" href="/">Kembali ke Beranda</a>'
+        . '</style></head><body><main>'
+        . '<h1>Database Belum Terhubung</h1>'
+        . '<p>SponSort tidak dapat terhubung ke MySQL/MariaDB. Pastikan langkah berikut sudah dijalankan:</p><ol>'
+        . '<li>Layanan <strong>MySQL</strong> sudah aktif di XAMPP Control Panel.</li>'
+        . '<li>File <code>database/sponsort_export.sql</code> sudah diimpor lewat phpMyAdmin sehingga database <code>' . $dbName . '</code> tersedia.</li>'
+        . '<li>Host, port, username, dan password di <code>includes/config.php</code> sesuai dengan pengaturan XAMPP.</li>'
+        . '</ol><a class="btn" href="index.php">Coba Muat Ulang</a>'
         . '</main></body></html>';
     exit;
 }
 
-/** Mengembalikan koneksi singleton MySQLi (lokal XAMPP maupun Cloud MySQL via SSL/TLS) dengan charset utf8mb4. */
 function db(): mysqli
 {
     static $conn = null;
@@ -48,36 +48,7 @@ function db(): mysqli
 
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     try {
-        if (DB_SSL) {
-            $conn = mysqli_init();
-            if (!$conn) {
-                throw new RuntimeException('Gagal menginisialisasi koneksi MySQLi.');
-            }
-            $conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 10);
-            $flags = MYSQLI_CLIENT_SSL;
-            if (DB_SSL_CA !== '') {
-                $caPath = DB_SSL_CA;
-                if (str_contains($caPath, 'BEGIN CERTIFICATE')) {
-                    $tmpCa = sys_get_temp_dir() . '/sponsort-db-ca.pem';
-                    if (!is_file($tmpCa) || hash_file('sha256', $tmpCa) !== hash('sha256', $caPath)) {
-                        file_put_contents($tmpCa, $caPath);
-                    }
-                    $caPath = $tmpCa;
-                }
-                if (is_file($caPath)) {
-                    $conn->ssl_set(null, null, $caPath, null, null);
-                    $conn->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, true);
-                }
-            } else {
-                $conn->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, false);
-                if (defined('MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT')) {
-                    $flags |= MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT;
-                }
-            }
-            $conn->real_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT, null, $flags);
-        } else {
-            $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
-        }
+        $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
         $conn->set_charset('utf8mb4');
         return $conn;
     } catch (mysqli_sql_exception $e) {

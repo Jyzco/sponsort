@@ -145,9 +145,10 @@ if ($activeConv) {
             <form class="chat-compose" id="chatSendForm" onsubmit="return submitChatAjax(event)">
               <input type="hidden" name="conversation_id" value="<?= (int)$activeConv['conversation_id'] ?>" />
               <label for="chatInput" class="sr-only">Tulis pesan</label>
-              <textarea name="body" id="chatInput" rows="2" required maxlength="4000" placeholder="Tulis pesan"></textarea>
-              <button type="submit" class="btn btn-primary" aria-label="Kirim pesan"><?= icon('send', 20) ?><span class="hide-sm">Kirim</span></button>
+              <textarea name="body" id="chatInput" rows="2" required maxlength="4000" placeholder="Tulis pesan" aria-describedby="chatError"></textarea>
+              <button type="submit" class="btn btn-primary" aria-label="Kirim pesan" data-loading-text="Mengirim..."><?= icon('send', 20) ?><span class="hide-sm">Kirim</span></button>
             </form>
+            <div class="field-error chat-error" id="chatError" role="alert" hidden></div>
           <?php else: ?>
             <div class="chat-lock">Akun yang belum diverifikasi belum bisa mengirim pesan.</div>
           <?php endif; ?>

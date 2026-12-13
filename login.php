@@ -12,18 +12,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($email === '' || $password === '') {
         $error = 'Email dan kata sandi wajib diisi.';
     } else {
-        $u = db_fetch_one(
-            'SELECT user_id, email, password_hash, role, is_active FROM user_account WHERE LOWER(email) = ? LIMIT 1',
-            's',
-            [$email]
-        );
-        if (!$u || !password_verify($password, $u['password_hash'])) {
-            $error = 'Email atau kata sandi tidak sesuai.';
-        } elseif ((int)$u['is_active'] !== 1) {
-            $error = 'Akun ini sedang dinonaktifkan oleh Admin.';
-        } else {
-            login_user((int)$u['user_id'], $u['role']);
-            redirect_with_flash(role_workspace_url($u['role']), 'success', 'Selamat datang kembali di SponSort!');
+        try {
+            $u = db_fetch_one(
+                'SELECT user_id, email, password_hash, role, is_active FROM user_account WHERE LOWER(email) = ? LIMIT 1',
+                's',
+                [$email]
+            );
+            if (!$u || !password_verify($password, $u['password_hash'])) {
+                $error = 'Email atau kata sandi tidak sesuai.';
+            } elseif ((int)$u['is_active'] !== 1) {
+                $error = 'Akun ini sedang dinonaktifkan oleh Admin.';
+            } else {
+                login_user((int)$u['user_id'], $u['role']);
+                redirect_with_flash(role_workspace_url($u['role']), 'success', 'Selamat datang kembali di SponSort!', 303);
+            }
+        } catch (Throwable $e) {
+            app_log_error('auth', 'login', $e->getMessage());
+            $error = 'Gagal memproses login. Silakan coba lagi.';
         }
     }
 }

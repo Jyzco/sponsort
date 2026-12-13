@@ -1,8 +1,5 @@
 <?php
-/**
- * Company Discover Events View (T1 + T3 Event Detail + Private Save + I'm Interested T4)
- */
-/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
+/** @var array $user Disiapkan oleh controller */
 $uid = (int)$user['user_id'];
 $q = trim((string)($_GET['q'] ?? ''));
 $city = trim((string)($_GET['city'] ?? ''));
@@ -163,17 +160,24 @@ $keepParams = fn(array $over) => 'company.php?' . http_build_query(array_filter(
     <aside class="stack detail-side" style="gap:20px">
       <section class="focus-card" aria-labelledby="judulMinat">
         <h2 id="judulMinat">Tertarik dengan Event ini?</h2>
+        <?php
+        $formState = $formState ?? [];
+        $intOld = $formState['interest_old'] ?? null;
+        $intErr = $formState['interest_errors'] ?? [];
+        $valIntMsg = $intOld !== null ? (string)$intOld['initial_message'] : $defaultTemplate;
+        ?>
         <?php if (!is_verified_user($user)): ?>
           <p>Akun kamu menunggu verifikasi Admin sebelum bisa mengirim I'm Interested.</p>
         <?php else: ?>
           <p><?= $existingInterestConv ? 'Kamu sudah punya diskusi untuk Event ini. Pesan baru akan masuk ke sana.' : 'Kirim pesan pembuka. Diskusi terenkripsi dengan EO akan dibuka.' ?></p>
-          <form method="post" action="company.php?tab=discover" class="stack" style="gap:12px">
+          <form method="post" action="company.php?tab=discover&amp;event_id=<?= $eid ?>" class="stack" style="gap:12px" id="interestForm" data-draft-form="interestForm"<?= $intOld !== null ? ' data-has-server-old="1"' : '' ?> novalidate>
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="im_interested" />
             <input type="hidden" name="event_id" value="<?= $eid ?>" />
             <label for="interestMsg" class="sr-only">Pesan pembuka</label>
-            <textarea id="interestMsg" name="initial_message" rows="5" required><?= e($defaultTemplate) ?></textarea>
-            <button type="submit" class="btn btn-on-blue w-full">I'm Interested</button>
+            <textarea id="interestMsg" name="initial_message" rows="5" required maxlength="4000"<?= !empty($intErr['initial_message']) ? ' aria-invalid="true" aria-describedby="interestMsgErr"' : '' ?>><?= e($valIntMsg) ?></textarea>
+            <span class="field-error" id="interestMsgErr" role="alert"<?= empty($intErr['initial_message']) ? ' hidden' : '' ?>><?= e($intErr['initial_message'] ?? '') ?></span>
+            <button type="submit" class="btn btn-on-blue w-full" data-loading-text="Mengirim...">I'm Interested</button>
           </form>
         <?php endif; ?>
         <button type="button" class="btn btn-ghost-light w-full" aria-pressed="<?= $isSaved ? 'true' : 'false' ?>"

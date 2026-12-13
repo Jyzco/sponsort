@@ -1,7 +1,7 @@
 <?php
 $tableGroups = [
-  'Akun & Profil (Super/Subtype — 3 Tabel)' => ['user_account', 'event_organizer', 'company'],
-  'Preferensi (Junction N:M — 4 Tabel)' => ['company_interest', 'company_objective', 'eo_event_category', 'eo_target_audience'],
+  'Akun & Profil (Super/Subtype: 3 Tabel)' => ['user_account', 'event_organizer', 'company'],
+  'Preferensi (Junction N:M: 4 Tabel)' => ['company_interest', 'company_objective', 'eo_event_category', 'eo_target_audience'],
   'Event & Relasi (3 Tabel)' => ['event', 'event_event_category', 'event_target_audience'],
   'Interaksi & Workflow (7 Tabel)' => ['saved_event', 'saved_company', 'proposal', 'conversation', 'message', 'partner_display_approval', 'notification'],
   'Referensi Lookup (7 Tabel)' => ['industry', 'organization_type', 'sponsorship_interest', 'sponsorship_objective', 'event_category', 'target_audience', 'response_reason'],

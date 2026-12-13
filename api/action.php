@@ -1,9 +1,4 @@
 <?php
-/**
- * Endpoint AJAX internal untuk aksi interaktif (simpan privat EO/Company,
- * kirim & ambil pesan Discussion Room terenkripsi, dan tandai notifikasi terbaca).
- * Seluruh request POST dilindungi verifikasi token CSRF.
- */
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
@@ -19,6 +14,14 @@ if (!$user) {
 $action = $_POST['action'] ?? ($_GET['action'] ?? '');
 $uid = (int)$user['user_id'];
 $role = $user['role'];
+
+$readOnlyActions = ['fetch_messages'];
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !in_array($action, $readOnlyActions, true)) {
+    http_response_code(405);
+    header('Allow: POST');
+    echo json_encode(['ok' => false, 'error' => 'Aksi ini hanya menerima metode POST.']);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verify_csrf()) {
     http_response_code(403);
@@ -159,7 +162,11 @@ try {
             http_response_code(400);
             echo json_encode(['ok' => false, 'error' => 'Aksi tidak dikenal.']);
     }
-} catch (Throwable $e) {
+} catch (RuntimeException $e) {
     http_response_code(400);
     echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
+} catch (Throwable $e) {
+    app_log_error('api', (string)$action, $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'error' => 'Terjadi gangguan pada server. Silakan coba lagi.']);
 }

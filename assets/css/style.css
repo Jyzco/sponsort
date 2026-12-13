@@ -326,7 +326,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .chip-check::before { content: "+"; color: var(--app-blue); font-weight: 600; width: 12px; text-align: center; }
 .chip-check:has(input:checked) { background: var(--app-blue); color: #fff; border-color: var(--app-blue); }
 .chip-check:has(input:checked)::before { content: "✓"; color: #fff; }
-.chip-check:has(input:focus-visible) { outline: 2px solid var(--app-blue); outline-offset: 2px; }
+.chip-check:has(input:focus-visible),
+.chip-check:has(input:focus) { outline: 2px solid var(--app-blue); outline-offset: 2px; }
 
 /* Kolom cari lebar (pola revisi pengguna) */
 .search-pill { position: relative; display: flex; align-items: center; min-width: 0; flex: 1; }
@@ -793,7 +794,13 @@ dialog.modal::backdrop { background: var(--app-overlay); }
 .cover-upload-actions .btn { width: 100%; }
 .cover-upload-actions [hidden] { display: none; }
 .field-error { font-size: 14px; color: var(--app-rejected); }
-.field-error[hidden], .cover-drop [hidden] { display: none; }
+.field-error[hidden], .cover-drop [hidden], .file-meta[hidden] { display: none; }
+.file-meta { font-size: 13px; color: var(--app-muted); overflow-wrap: anywhere; }
+.field [aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"], input[aria-invalid="true"] {
+  border-color: var(--app-danger-line);
+}
+.chat-error { padding: 8px 20px 14px; }
+.btn.is-loading { opacity: 0.72; cursor: wait; }
 @media (min-width: 768px) {
   .cover-upload { flex-direction: row; align-items: center; gap: 20px; }
   .cover-drop { width: 192px; height: 108px; flex: none; }

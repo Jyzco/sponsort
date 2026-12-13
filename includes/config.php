@@ -1,9 +1,5 @@
 <?php
-/**
- * Konfigurasi utama aplikasi SponSort.
- * Memuat override lokal dari includes/config.local.php (jika tersedia) atau
- * environment variables sebelum menetapkan nilai default XAMPP.
- */
+// Load override lokal (kunci enkripsi & kredensial XAMPP opsional) sebelum menetapkan default.
 if (is_file(__DIR__ . '/config.local.php')) {
     require_once __DIR__ . '/config.local.php';
 }
@@ -17,16 +13,8 @@ if (!defined('DB_USER')) define('DB_USER', getenv('SPONSORT_DB_USER') ?: 'root')
 if (!defined('DB_PASS')) define('DB_PASS', getenv('SPONSORT_DB_PASS') ?: '');
 if (!defined('DB_NAME')) define('DB_NAME', getenv('SPONSORT_DB_NAME') ?: 'sponsort_db');
 
-// Kunci enkripsi pesan tidak disimpan hardcoded di repo; isi lewat config.local.php atau env SPONSORT_CHAT_KEY.
+// Kunci enkripsi pesan tidak disimpan hardcoded di config utama; atur lewat config.local.php.
 if (!defined('CHAT_ENC_KEY')) define('CHAT_ENC_KEY', (string)(getenv('SPONSORT_CHAT_KEY') ?: ''));
-if (!defined('DB_SSL')) define('DB_SSL', in_array(strtolower((string)(getenv('SPONSORT_DB_SSL') ?: '0')), ['1', 'true', 'yes', 'required'], true));
-if (!defined('DB_SSL_CA')) define('DB_SSL_CA', (string)(getenv('SPONSORT_DB_SSL_CA') ?: ''));
-if (!defined('IS_VERCEL')) define('IS_VERCEL', (bool)(getenv('VERCEL') ?: getenv('VERCEL_ENV')));
-if (!defined('BLOB_READ_WRITE_TOKEN')) define('BLOB_READ_WRITE_TOKEN', (string)(getenv('BLOB_READ_WRITE_TOKEN') ?: ''));
-if (IS_VERCEL && PHP_SAPI !== 'cli') {
-    ini_set('display_errors', '0');
-    ini_set('display_startup_errors', '0');
-}
 
 define('ROOT_DIR', dirname(__DIR__));
 define('UPLOAD_PROPOSALS_DIR', ROOT_DIR . '/assets/uploads/proposals');

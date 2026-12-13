@@ -4,12 +4,6 @@
 $uid = (int)$user['user_id'];
 $baseUrl = role_workspace_url($user['role']);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'mark_all_read') {
-  require_csrf();
-  db_exec('UPDATE notification SET is_read = 1 WHERE recipient_id = ? AND is_read = 0', 'i', [$uid]);
-  redirect_with_flash($baseUrl . '?tab=notifications', 'success', 'Semua notifikasi ditandai sudah dibaca.');
-}
-
 $notifications = db_fetch_all(
   'SELECT * FROM notification WHERE recipient_id = ? ORDER BY created_at DESC LIMIT 60',
   'i',

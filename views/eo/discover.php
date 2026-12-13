@@ -178,6 +178,15 @@ if ($detailId > 0) {
 
       <section class="card" id="kirimProposal" aria-labelledby="judulKirim" tabindex="-1">
         <h2 id="judulKirim">Kirim proposal</h2>
+        <?php
+        $formState = $formState ?? [];
+        $propOld = $formState['proposal_old'] ?? null;
+        $propErr = $formState['proposal_errors'] ?? [];
+        $oversizeErr = (string)($formState['oversize_error'] ?? '');
+        $valPropEv = $propOld !== null ? (int)$propOld['event_id'] : (int)($myPublishedEvents[0]['event_id'] ?? 0);
+        $valPropAmt = $propOld !== null ? (string)$propOld['requested_amount'] : '25000000';
+        $valPropMsg = $propOld !== null ? (string)$propOld['proposal_message'] : '';
+        ?>
         <?php if (!is_verified_user($user)): ?>
           <div class="alert-banner alert-warn">
             <div>Akun kamu menunggu verifikasi Admin sebelum bisa mengirim proposal.</div>
@@ -190,35 +199,49 @@ if ($detailId > 0) {
             <a href="eo.php?tab=events&amp;new=1" class="btn btn-primary btn-empty">Buat Event</a>
           </div>
         <?php else: ?>
-          <form method="post" action="eo.php?tab=discover" enctype="multipart/form-data" class="stack mt-12">
+          <?php if ($oversizeErr !== ''): ?>
+            <div class="alert-banner alert-danger mt-12" role="alert"><?= icon('alert', 20) ?><span><?= e($oversizeErr) ?></span></div>
+          <?php endif; ?>
+          <?php if (!empty($propErr['form'])): ?>
+            <div class="alert-banner alert-danger mt-12" role="alert"><?= icon('alert', 20) ?><span><?= e($propErr['form']) ?></span></div>
+          <?php endif; ?>
+          <form method="post" action="eo.php?tab=discover&amp;company_id=<?= $cid ?>#kirimProposal" enctype="multipart/form-data" class="stack mt-12" id="proposalForm" data-draft-form="proposalForm"<?= $propOld !== null ? ' data-has-server-old="1"' : '' ?> novalidate>
             <?= csrf_field() ?>
+            <?= form_token_field('proposal_' . $cid) ?>
             <input type="hidden" name="action" value="send_proposal" />
             <input type="hidden" name="company_id" value="<?= $cid ?>" />
             <div class="field">
               <label for="propEvent">Event</label>
-              <select id="propEvent" name="event_id" required>
+              <select id="propEvent" name="event_id" required<?= !empty($propErr['event_id']) ? ' aria-invalid="true" aria-describedby="propEventErr"' : '' ?>>
                 <?php foreach ($myPublishedEvents as $ev): ?>
-                  <option value="<?= (int)$ev['event_id'] ?>"><?= e($ev['name']) ?> (<?= e($ev['location']) ?>)</option>
+                  <option value="<?= (int)$ev['event_id'] ?>" <?= ((int)$ev['event_id'] === $valPropEv) ? 'selected' : '' ?>><?= e($ev['name']) ?> (<?= e($ev['location']) ?>)</option>
                 <?php endforeach; ?>
               </select>
+              <span class="field-error" id="propEventErr" role="alert"<?= empty($propErr['event_id']) ? ' hidden' : '' ?>><?= e($propErr['event_id'] ?? '') ?></span>
             </div>
             <div class="field">
               <label for="propAmount">Nominal yang diajukan (IDR)</label>
-              <input type="number" id="propAmount" name="requested_amount" required min="0" step="500000" value="25000000" inputmode="numeric" />
+              <input type="number" id="propAmount" name="requested_amount" required min="0" step="500000" value="<?= e($valPropAmt) ?>" inputmode="numeric"<?= !empty($propErr['requested_amount']) ? ' aria-invalid="true" aria-describedby="propAmtErr"' : '' ?> />
+              <span class="field-error" id="propAmtErr" role="alert"<?= empty($propErr['requested_amount']) ? ' hidden' : '' ?>><?= e($propErr['requested_amount'] ?? '') ?></span>
             </div>
             <div class="field">
               <label for="propMsg">Pesan pengantar <span class="muted">(opsional)</span></label>
-              <textarea id="propMsg" name="proposal_message" rows="3" placeholder="Kenapa Event ini cocok dengan audiens dan tujuan <?= e($detailCompany['name']) ?>"></textarea>
+              <textarea id="propMsg" name="proposal_message" rows="3" maxlength="2000" placeholder="Kenapa Event ini cocok dengan audiens dan tujuan <?= e($detailCompany['name']) ?>"<?= !empty($propErr['proposal_message']) ? ' aria-invalid="true" aria-describedby="propMsgErr"' : '' ?>><?= e($valPropMsg) ?></textarea>
+              <span class="field-error" id="propMsgErr" role="alert"<?= empty($propErr['proposal_message']) ? ' hidden' : '' ?>><?= e($propErr['proposal_message'] ?? '') ?></span>
             </div>
             <div class="field">
               <div class="space-between">
                 <label for="propPdf">Proposal PDF</label>
                 <a href="file.php?type=sample_pdf" class="small">Unduh contoh PDF</a>
               </div>
-              <input type="file" id="propPdf" name="proposal_pdf" accept="application/pdf,.pdf" required aria-describedby="propPdfHint" />
+              <input type="file" id="propPdf" name="proposal_pdf" accept="application/pdf,.pdf" required
+                data-file-validate data-max-bytes="<?= MAX_PDF_BYTES ?>" data-accept-mimes="application/pdf" data-required="1" data-file-label="Dokumen proposal PDF"
+                aria-describedby="propPdfHint propPdfErr"<?= !empty($propErr['proposal_pdf']) ? ' aria-invalid="true"' : '' ?> />
               <span class="hint" id="propPdfHint">PDF, maksimal 5 MB.</span>
+              <span class="file-meta" data-file-meta hidden></span>
+              <span class="field-error" id="propPdfErr" data-file-error role="alert"<?= empty($propErr['proposal_pdf']) ? ' hidden' : '' ?>><?= e($propErr['proposal_pdf'] ?? '') ?></span>
             </div>
-            <button type="submit" class="btn btn-primary w-full">Kirim Proposal</button>
+            <button type="submit" class="btn btn-primary w-full" data-loading-text="Mengirim...">Kirim Proposal</button>
           </form>
         <?php endif; ?>
       </section>

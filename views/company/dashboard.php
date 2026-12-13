@@ -1,8 +1,5 @@
 <?php
-/**
- * Company Dashboard View (Proposal Overview, Recommended Events, 30-day Reminders)
- */
-/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
+/** @var array $user Disiapkan oleh controller */
 $uid = (int)$user['user_id'];
 $completion = calculate_profile_completion($user['profile']);
 

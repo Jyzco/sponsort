@@ -7,71 +7,7 @@ $isCmp = $role === 'COMPANY';
 $baseUrl = role_workspace_url($role);
 $profile = $user['profile'];
 $completion = calculate_profile_completion($profile);
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  require_csrf();
-  $postAction = $_POST['action'] ?? '';
-
-  if ($postAction === 'update_profile') {
-    $name = mb_substr(trim((string)($_POST['name'] ?? '')), 0, 150);
-    $typeOrInd = (int)($_POST['type_or_industry_id'] ?? 0);
-    $location = mb_substr(trim((string)($_POST['location'] ?? '')), 0, 100);
-    $description = mb_substr(trim((string)($_POST['description'] ?? '')), 0, 2000);
-    $website = mb_substr(trim((string)($_POST['website'] ?? '')), 0, 500);
-    $social = mb_substr(trim((string)($_POST['social_media'] ?? '')), 0, 500);
-    $picName = mb_substr(trim((string)($_POST['pic_name'] ?? '')), 0, 150);
-    $picContact = mb_substr(trim((string)($_POST['pic_contact'] ?? '')), 0, 150);
-    $showContact = !empty($_POST['show_contact']) ? 1 : 0;
-    $logoRef = $profile['logo_ref'] ?? null;
-
-    try {
-      if ($name === '' || $location === '' || $description === '' || $typeOrInd <= 0) {
-        throw new RuntimeException('Nama, kategori/industri, lokasi kota, dan deskripsi wajib diisi.');
-      }
-      if (!empty($_FILES['logo_file']['name'])) {
-        $logoRef = handle_logo_upload($_FILES['logo_file']);
-      }
-      if ($isCmp) {
-        db_exec(
-          'UPDATE company SET name = ?, industry_id = ?, description = ?, location = ?, logo_ref = ?, website = ?, social_media = ?, pic_name = ?, pic_contact = ?, show_contact = ? WHERE user_id = ?',
-          'sisssssssii',
-          [$name, $typeOrInd, $description, $location, $logoRef, $website ?: null, $social ?: null, $picName ?: null, $picContact ?: null, $showContact, $uid]
-        );
-      } else {
-        db_exec(
-          'UPDATE event_organizer SET name = ?, organization_type_id = ?, description = ?, location = ?, logo_ref = ?, website = ?, social_media = ?, pic_name = ?, pic_contact = ?, show_contact = ? WHERE user_id = ?',
-          'sisssssssii',
-          [$name, $typeOrInd, $description, $location, $logoRef, $website ?: null, $social ?: null, $picName ?: null, $picContact ?: null, $showContact, $uid]
-        );
-      }
-      redirect_with_flash($baseUrl . '?tab=profile', 'success', 'Profil organisasi berhasil diperbarui.');
-    } catch (Throwable $e) {
-      redirect_with_flash($baseUrl . '?tab=profile', 'danger', $e->getMessage());
-    }
-  } elseif ($postAction === 'update_preferences') {
-    $prefA = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['pref_a'] ?? [])))));
-    $prefB = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['pref_b'] ?? [])))));
-
-    if (count($prefA) < 3 || count($prefB) < 2) {
-      redirect_with_flash($baseUrl . '?tab=profile', 'danger', 'Wajib memilih minimal 3 item utama dan 2 item pendukung (BR-17 s.d. BR-20).');
-    }
-
-    db_transaction(function () use ($isCmp, $uid, $prefA, $prefB) {
-      if ($isCmp) {
-        db_exec('DELETE FROM company_interest WHERE company_id = ?', 'i', [$uid]);
-        db_exec('DELETE FROM company_objective WHERE company_id = ?', 'i', [$uid]);
-        foreach ($prefA as $id) db_exec('INSERT INTO company_interest (company_id, interest_id) VALUES (?, ?)', 'ii', [$uid, $id]);
-        foreach ($prefB as $id) db_exec('INSERT INTO company_objective (company_id, objective_id) VALUES (?, ?)', 'ii', [$uid, $id]);
-      } else {
-        db_exec('DELETE FROM eo_event_category WHERE eo_id = ?', 'i', [$uid]);
-        db_exec('DELETE FROM eo_target_audience WHERE eo_id = ?', 'i', [$uid]);
-        foreach ($prefA as $id) db_exec('INSERT INTO eo_event_category (eo_id, category_id) VALUES (?, ?)', 'ii', [$uid, $id]);
-        foreach ($prefB as $id) db_exec('INSERT INTO eo_target_audience (eo_id, audience_id) VALUES (?, ?)', 'ii', [$uid, $id]);
-      }
-    });
-    redirect_with_flash($baseUrl . '?tab=profile', 'success', 'Preferensi pencocokan berhasil disimpan.');
-  }
-}
+$formState = $formState ?? [];
 
 $typesList = $isCmp
   ? db_fetch_all('SELECT industry_id AS id, name FROM industry WHERE is_active = 1 ORDER BY name')
@@ -107,6 +43,25 @@ $selectedB = array_map(
 $partnerLogos = $isCmp
   ? db_fetch_all('SELECT * FROM v_company_partner_kami WHERE company_id = ? ORDER BY decided_at DESC', 'i', [$uid])
   : [];
+
+$pOld = $formState['profile_old'] ?? null;
+$pErr = $formState['profile_errors'] ?? [];
+$prefOld = $formState['pref_old'] ?? null;
+$prefErr = $formState['pref_errors'] ?? [];
+$oversizeErr = (string)($formState['oversize_error'] ?? '');
+
+$valName = $pOld !== null ? (string)$pOld['name'] : (string)($profile['name'] ?? '');
+$valType = $pOld !== null ? (int)$pOld['type_or_industry_id'] : $currentTypeId;
+$valLoc = $pOld !== null ? (string)$pOld['location'] : (string)($profile['location'] ?? '');
+$valDesc = $pOld !== null ? (string)$pOld['description'] : (string)($profile['description'] ?? '');
+$valWeb = $pOld !== null ? (string)$pOld['website'] : (string)($profile['website'] ?? '');
+$valSoc = $pOld !== null ? (string)$pOld['social_media'] : (string)($profile['social_media'] ?? '');
+$valPic = $pOld !== null ? (string)$pOld['pic_name'] : (string)($profile['pic_name'] ?? '');
+$valPicC = $pOld !== null ? (string)$pOld['pic_contact'] : (string)($profile['pic_contact'] ?? '');
+$valShowPic = $pOld !== null ? ((int)$pOld['show_contact'] === 1) : ((int)($profile['show_contact'] ?? 0) === 1);
+
+$valPrefA = $prefOld !== null ? $prefOld['pref_a'] : $selectedA;
+$valPrefB = $prefOld !== null ? $prefOld['pref_b'] : $selectedB;
 ?>
 
 <div class="page-head">
@@ -116,11 +71,19 @@ $partnerLogos = $isCmp
   </div>
 </div>
 
+<?php if ($oversizeErr !== ''): ?>
+  <div class="alert-banner alert-danger mb-16" role="alert"><?= icon('alert', 20) ?><span><?= e($oversizeErr) ?></span></div>
+<?php endif; ?>
+
 <div class="layout-aside">
   <div class="stack" style="gap:20px">
-    <form method="post" action="<?= e($baseUrl) ?>?tab=profile" enctype="multipart/form-data" class="card" aria-labelledby="judulProfil">
+    <form method="post" action="<?= e($baseUrl) ?>?tab=profile" enctype="multipart/form-data" class="card" id="profileForm" data-draft-form="profileForm"<?= $pOld !== null ? ' data-has-server-old="1"' : '' ?> aria-labelledby="judulProfil" novalidate>
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="update_profile" />
+
+      <?php if (!empty($pErr['form'])): ?>
+        <div class="alert-banner alert-danger mb-16" role="alert"><?= icon('alert', 20) ?><span><?= e($pErr['form']) ?></span></div>
+      <?php endif; ?>
 
       <div class="form-section">
         <h2 id="judulProfil">Logo</h2>
@@ -128,8 +91,12 @@ $partnerLogos = $isCmp
           <?= entity_avatar($profile['name'], $profile['logo_ref'] ?? null, 'xl') ?>
           <div class="field" style="flex:1">
             <label for="pfLogo">Ganti logo</label>
-            <input type="file" id="pfLogo" name="logo_file" accept="image/png,image/jpeg,image/webp" aria-describedby="pfLogoHint" />
+            <input type="file" id="pfLogo" name="logo_file" accept="image/png,image/jpeg,image/webp"
+              data-file-validate data-max-bytes="<?= MAX_LOGO_BYTES ?>" data-accept-mimes="image/png,image/jpeg,image/webp" data-file-label="Logo"
+              aria-describedby="pfLogoHint pfLogoErr"<?= !empty($pErr['logo_file']) ? ' aria-invalid="true"' : '' ?> />
             <span class="hint" id="pfLogoHint">PNG, JPG, atau WEBP, maksimal 2 MB.</span>
+            <span class="file-meta" data-file-meta hidden></span>
+            <span class="field-error" id="pfLogoErr" data-file-error role="alert"<?= empty($pErr['logo_file']) ? ' hidden' : '' ?>><?= e($pErr['logo_file'] ?? '') ?></span>
           </div>
         </div>
       </div>
@@ -139,24 +106,28 @@ $partnerLogos = $isCmp
         <div class="form-grid">
           <div class="field span-2">
             <label for="pfName">Nama <?= $isCmp ? 'Company' : 'organisasi' ?></label>
-            <input type="text" id="pfName" name="name" required value="<?= e($profile['name']) ?>" />
+            <input type="text" id="pfName" name="name" required maxlength="150" value="<?= e($valName) ?>"<?= !empty($pErr['name']) ? ' aria-invalid="true" aria-describedby="pfNameErr"' : '' ?> />
+            <span class="field-error" id="pfNameErr" role="alert"<?= empty($pErr['name']) ? ' hidden' : '' ?>><?= e($pErr['name'] ?? '') ?></span>
           </div>
           <div class="field">
             <label for="pfType"><?= $isCmp ? 'Industri' : 'Tipe organisasi' ?></label>
-            <select id="pfType" name="type_or_industry_id" required>
+            <select id="pfType" name="type_or_industry_id" required<?= !empty($pErr['type_or_industry_id']) ? ' aria-invalid="true" aria-describedby="pfTypeErr"' : '' ?>>
               <?php foreach ($typesList as $t): ?>
-                <option value="<?= (int)$t['id'] ?>" <?= ((int)$t['id'] === $currentTypeId) ? 'selected' : '' ?>><?= e($t['name']) ?></option>
+                <option value="<?= (int)$t['id'] ?>" <?= ((int)$t['id'] === $valType) ? 'selected' : '' ?>><?= e($t['name']) ?></option>
               <?php endforeach; ?>
             </select>
+            <span class="field-error" id="pfTypeErr" role="alert"<?= empty($pErr['type_or_industry_id']) ? ' hidden' : '' ?>><?= e($pErr['type_or_industry_id'] ?? '') ?></span>
           </div>
           <div class="field">
             <label for="pfCity">Kota</label>
-            <input type="text" id="pfCity" name="location" list="citySuggestionsProf" required value="<?= e($profile['location']) ?>" />
+            <input type="text" id="pfCity" name="location" list="citySuggestionsProf" required maxlength="100" value="<?= e($valLoc) ?>"<?= !empty($pErr['location']) ? ' aria-invalid="true" aria-describedby="pfCityErr"' : '' ?> />
             <datalist id="citySuggestionsProf"><?php foreach (CITY_OPTIONS as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?></datalist>
+            <span class="field-error" id="pfCityErr" role="alert"<?= empty($pErr['location']) ? ' hidden' : '' ?>><?= e($pErr['location'] ?? '') ?></span>
           </div>
           <div class="field span-2">
             <label for="pfDesc">Tentang</label>
-            <textarea id="pfDesc" name="description" rows="5" required><?= e($profile['description']) ?></textarea>
+            <textarea id="pfDesc" name="description" rows="5" required maxlength="2000"<?= !empty($pErr['description']) ? ' aria-invalid="true" aria-describedby="pfDescErr"' : '' ?>><?= e($valDesc) ?></textarea>
+            <span class="field-error" id="pfDescErr" role="alert"<?= empty($pErr['description']) ? ' hidden' : '' ?>><?= e($pErr['description'] ?? '') ?></span>
           </div>
         </div>
       </div>
@@ -166,29 +137,33 @@ $partnerLogos = $isCmp
         <div class="form-grid">
           <div class="field">
             <label for="pfWeb">Website</label>
-            <input type="url" id="pfWeb" name="website" value="<?= e($profile['website'] ?? '') ?>" placeholder="https://" />
+            <input type="url" id="pfWeb" name="website" maxlength="500" value="<?= e($valWeb) ?>" placeholder="https://"<?= !empty($pErr['website']) ? ' aria-invalid="true" aria-describedby="pfWebErr"' : '' ?> />
+            <span class="field-error" id="pfWebErr" role="alert"<?= empty($pErr['website']) ? ' hidden' : '' ?>><?= e($pErr['website'] ?? '') ?></span>
           </div>
           <div class="field">
             <label for="pfSoc">Media sosial</label>
-            <input type="text" id="pfSoc" name="social_media" value="<?= e($profile['social_media'] ?? '') ?>" placeholder="@akun" />
+            <input type="text" id="pfSoc" name="social_media" maxlength="500" value="<?= e($valSoc) ?>" placeholder="@akun"<?= !empty($pErr['social_media']) ? ' aria-invalid="true" aria-describedby="pfSocErr"' : '' ?> />
+            <span class="field-error" id="pfSocErr" role="alert"<?= empty($pErr['social_media']) ? ' hidden' : '' ?>><?= e($pErr['social_media'] ?? '') ?></span>
           </div>
           <div class="field">
             <label for="pfPic">Nama PIC</label>
-            <input type="text" id="pfPic" name="pic_name" value="<?= e($profile['pic_name'] ?? '') ?>" />
+            <input type="text" id="pfPic" name="pic_name" maxlength="150" value="<?= e($valPic) ?>"<?= !empty($pErr['pic_name']) ? ' aria-invalid="true" aria-describedby="pfPicErr"' : '' ?> />
+            <span class="field-error" id="pfPicErr" role="alert"<?= empty($pErr['pic_name']) ? ' hidden' : '' ?>><?= e($pErr['pic_name'] ?? '') ?></span>
           </div>
           <div class="field">
             <label for="pfPicC">Kontak PIC</label>
-            <input type="text" id="pfPicC" name="pic_contact" value="<?= e($profile['pic_contact'] ?? '') ?>" />
+            <input type="text" id="pfPicC" name="pic_contact" maxlength="150" value="<?= e($valPicC) ?>"<?= !empty($pErr['pic_contact']) ? ' aria-invalid="true" aria-describedby="pfPicCErr"' : '' ?> />
+            <span class="field-error" id="pfPicCErr" role="alert"<?= empty($pErr['pic_contact']) ? ' hidden' : '' ?>><?= e($pErr['pic_contact'] ?? '') ?></span>
           </div>
         </div>
         <label class="checkbox-inline mt-8">
-          <input type="checkbox" name="show_contact" value="1" <?= ((int)$profile['show_contact'] === 1) ? 'checked' : '' ?> />
+          <input type="checkbox" name="show_contact" value="1" <?= $valShowPic ? 'checked' : '' ?> />
           <span>Tampilkan PIC di profil</span>
         </label>
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Simpan Profil</button>
+        <button type="submit" class="btn btn-primary" data-loading-text="Menyimpan...">Simpan Profil</button>
       </div>
     </form>
 
@@ -197,30 +172,35 @@ $partnerLogos = $isCmp
       <input type="hidden" name="action" value="update_preferences" />
       <h2 id="judulPref">Preferensi</h2>
       <p class="muted">Dipakai untuk mencocokkan <?= $isCmp ? 'Event' : 'Company' ?> yang relevan.</p>
+      <?php if (!empty($prefErr['form'])): ?>
+        <div class="alert-banner alert-danger mb-16" role="alert"><?= icon('alert', 20) ?><span><?= e($prefErr['form']) ?></span></div>
+      <?php endif; ?>
       <fieldset class="field" style="border:0;padding:0;margin:16px 0" aria-labelledby="lblPA">
         <div class="space-between">
           <span class="label" id="lblPA" style="font-size:15px;font-weight:500"><?= $isCmp ? 'Minat sponsorship' : 'Kategori Event' ?>, minimal 3</span>
-          <span class="pill pill-xs" id="countPrefA" aria-live="polite"><?= count($selectedA) ?> / 3 min</span>
+          <span class="pill pill-xs" id="countPrefA" aria-live="polite"><?= count($valPrefA) ?> / 3 min</span>
         </div>
         <div class="chip-check-grid mt-8">
           <?php foreach ($listA as $item): $id = (int)$item['id']; ?>
-            <label class="chip-check"><input type="checkbox" name="pref_a[]" value="<?= $id ?>" data-group="prefA" <?= in_array($id, $selectedA, true) ? 'checked' : '' ?> /><span><?= e($item['name']) ?></span></label>
+            <label class="chip-check"><input type="checkbox" name="pref_a[]" value="<?= $id ?>" data-group="prefA" <?= in_array($id, $valPrefA, true) ? 'checked' : '' ?> /><span><?= e($item['name']) ?></span></label>
           <?php endforeach; ?>
         </div>
+        <span class="field-error mt-8" id="errPrefA" role="alert"<?= empty($prefErr['pref_a']) ? ' hidden' : '' ?>><?= e($prefErr['pref_a'] ?? '') ?></span>
       </fieldset>
       <fieldset class="field" style="border:0;padding:0;margin:0" aria-labelledby="lblPB">
         <div class="space-between">
           <span class="label" id="lblPB" style="font-size:15px;font-weight:500"><?= $isCmp ? 'Tujuan sponsorship' : 'Target audiens' ?>, minimal 2</span>
-          <span class="pill pill-xs" id="countPrefB" aria-live="polite"><?= count($selectedB) ?> / 2 min</span>
+          <span class="pill pill-xs" id="countPrefB" aria-live="polite"><?= count($valPrefB) ?> / 2 min</span>
         </div>
         <div class="chip-check-grid mt-8">
           <?php foreach ($listB as $item): $id = (int)$item['id']; ?>
-            <label class="chip-check"><input type="checkbox" name="pref_b[]" value="<?= $id ?>" data-group="prefB" <?= in_array($id, $selectedB, true) ? 'checked' : '' ?> /><span><?= e($item['name']) ?></span></label>
+            <label class="chip-check"><input type="checkbox" name="pref_b[]" value="<?= $id ?>" data-group="prefB" <?= in_array($id, $valPrefB, true) ? 'checked' : '' ?> /><span><?= e($item['name']) ?></span></label>
           <?php endforeach; ?>
         </div>
+        <span class="field-error mt-8" id="errPrefB" role="alert"<?= empty($prefErr['pref_b']) ? ' hidden' : '' ?>><?= e($prefErr['pref_b'] ?? '') ?></span>
       </fieldset>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Simpan Preferensi</button>
+        <button type="submit" class="btn btn-primary" data-loading-text="Menyimpan...">Simpan Preferensi</button>
       </div>
     </form>
   </div>

@@ -264,10 +264,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .orb { position: absolute; transform: translate(-50%, -50%); width: 11%; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: var(--home-shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.1; }
 .orb b { font-size: clamp(7px, 1.4vw, 14px); color: var(--home-navy); font-weight: 800; }
 .orb small { font-size: clamp(5px, 0.8vw, 9px); color: var(--home-muted); }
-.p-bumn { left: 24%; top: 14%; } .p-dana { left: 50%; top: 4%; width: 12%; } .p-tsel { left: 76%; top: 16%; }
-.p-bca { left: 7%; top: 52%; width: 9%; } .p-intel { left: 33%; top: 46%; width: 9%; } .p-google { left: 50%; top: 52%; }
-.p-ms { left: 33%; top: 70%; } .p-meta { left: 67%; top: 56%; width: 9%; } .p-goto { left: 79%; top: 72%; width: 9%; } .p-mandiri { left: 92%; top: 52%; width: 9%; }
-.p-google b { color: #4285F4; } .p-tsel b { color: #D81E2D; } .p-goto b { color: #00AA13; }
+.p-1 { left: 24%; top: 14%; } .p-2 { left: 50%; top: 4%; width: 12%; } .p-3 { left: 76%; top: 16%; }
+.p-4 { left: 7%; top: 52%; width: 9%; } .p-5 { left: 33%; top: 46%; width: 9%; } .p-6 { left: 50%; top: 52%; }
+.p-7 { left: 33%; top: 70%; } .p-8 { left: 67%; top: 56%; width: 9%; } .p-9 { left: 79%; top: 72%; width: 9%; } .p-10 { left: 92%; top: 52%; width: 9%; }
 .hub { position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .hub-mark { width: clamp(36px, 8vw, 72px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--home-mid), var(--home-blue)); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 4px #fff, 0 10px 30px rgba(51, 78, 172, 0.4); }
 .hub-label { background: #fff; border-radius: 999px; padding: 4px 12px; font-size: clamp(9px, 1.2vw, 12px); font-weight: 800; color: var(--home-navy); box-shadow: var(--home-shadow); }
@@ -291,7 +290,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .tav { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; flex: none; }
 .tav-navy { background: var(--home-navy); } .tav-navy2 { background: var(--home-blue); } .tav-mid { background: var(--home-mid); }
 .tav-pale { background: var(--home-pale); color: var(--home-navy); } .tav-sky { background: var(--home-sky); color: var(--home-blue); }
-.tcard blockquote { margin: 0; font-size: 14px; color: var(--home-text); }
+.tcard blockquote,
+.tcard .event-desc { margin: 0; font-size: 14px; color: var(--home-text); }
 .tags { font-size: 12px; font-weight: 600; color: var(--home-blue); }
 
 /* Ajakan */

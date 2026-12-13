@@ -1,9 +1,15 @@
 <?php
 
-$pageTitle = $pageTitle ?? 'SponSort — Platform Discovery & Pengajuan Sponsorship';
+$pageTitle = $pageTitle ?? 'SponSort - Platform Discovery & Pengajuan Sponsorship';
 $bodyClass = $bodyClass ?? '';
 $flash = function_exists('get_flash') ? get_flash() : null;
 $csrfTokenValue = function_exists('csrf_token') ? csrf_token() : '';
+$clearDrafts = [];
+if (!empty($_SESSION['clear_drafts']) && is_array($_SESSION['clear_drafts'])) {
+  $clearDrafts = array_values(array_unique(array_map('strval', $_SESSION['clear_drafts'])));
+  unset($_SESSION['clear_drafts']);
+}
+$sessionUid = (int)($user['user_id'] ?? ($_SESSION['user_id'] ?? 0));
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -20,11 +26,13 @@ $csrfTokenValue = function_exists('csrf_token') ? csrf_token() : '';
   <link rel="stylesheet" href="assets/css/style.css" />
 </head>
 
-<body class="<?= e($bodyClass) ?>">
+<body class="<?= e($bodyClass) ?>" data-uid="<?= $sessionUid ?>" data-clear-drafts="<?= e(implode(',', $clearDrafts)) ?>">
   <a class="skip-link" href="#konten">Langsung ke konten</a>
-  <?php if ($flash): ?>
+  <?php if ($flash):
+    $toastRole = in_array($flash['type'], ['danger', 'error', 'warn', 'warning'], true) ? 'alert' : 'status';
+  ?>
     <div class="toast-stack" id="flashToastStack" aria-live="polite">
-      <div class="toast toast-<?= e($flash['type']) ?>" role="status">
+      <div class="toast toast-<?= e($flash['type']) ?>" role="<?= $toastRole ?>">
         <span><?= e($flash['message']) ?></span>
         <button type="button" class="toast-close" onclick="this.parentElement.remove()" aria-label="Tutup">&times;</button>
       </div>

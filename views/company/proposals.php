@@ -1,10 +1,5 @@
 <?php
-/**
- * Company Incoming Proposals View
- * Implements T7: Opening a NEW proposal automatically transitions NEW -> IN_REVIEW and opens PROPOSAL conversation!
- * Implements T8: Accept (optional reason, keeps chat OPEN, triggers Partner Kami request) or Reject (mandatory reason, closes chat).
- */
-/** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
+/** @var array $user Disiapkan oleh controller */
 $uid = (int)$user['user_id'];
 $statusFilter = $_GET['status'] ?? '';
 $selectedId = (int)($_GET['id'] ?? 0);
@@ -159,9 +154,18 @@ $statusLabels = ['NEW' => 'Baru', 'IN_REVIEW' => 'Ditinjau', 'ACCEPTED' => 'Dite
     </aside>
   </div>
 
-  <?php if ($detail['status'] === 'IN_REVIEW' && is_verified_user($user)): ?>
-    <dialog class="modal" id="dlgAccept" aria-labelledby="dlgAcceptTitle">
-      <form method="post" action="company.php?tab=proposals">
+  <?php if ($detail['status'] === 'IN_REVIEW' && is_verified_user($user)):
+    $formState = $formState ?? [];
+    $respOld = $formState['respond_old'] ?? null;
+    $respErr = $formState['respond_errors'] ?? [];
+    $respDec = (string)($respOld['decision'] ?? '');
+    $accReasonVal = ($respDec === 'ACCEPTED' && $respOld !== null) ? (int)$respOld['response_reason_id'] : 0;
+    $accNoteVal = ($respDec === 'ACCEPTED' && $respOld !== null) ? (string)$respOld['response_note'] : '';
+    $rejReasonVal = ($respDec === 'REJECTED' && $respOld !== null) ? (int)$respOld['response_reason_id'] : 0;
+    $rejNoteVal = ($respDec === 'REJECTED' && $respOld !== null) ? (string)$respOld['response_note'] : '';
+  ?>
+    <dialog class="modal" id="dlgAccept" aria-labelledby="dlgAcceptTitle"<?= ($respDec === 'ACCEPTED' && !empty($respErr)) ? ' data-auto-open="1"' : '' ?>>
+      <form method="post" action="company.php?tab=proposals&amp;id=<?= $pid ?>" novalidate>
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="respond_proposal" />
         <input type="hidden" name="proposal_id" value="<?= $pid ?>" />
@@ -175,23 +179,25 @@ $statusLabels = ['NEW' => 'Baru', 'IN_REVIEW' => 'Ditinjau', 'ACCEPTED' => 'Dite
             <label for="accReason">Alasan (opsional)</label>
             <select id="accReason" name="response_reason_id">
               <option value="0">Pilih alasan</option>
-              <?php foreach ($acceptReasons as $ar): ?><option value="<?= (int)$ar['reason_id'] ?>"><?= e($ar['label']) ?></option><?php endforeach; ?>
+              <?php foreach ($acceptReasons as $ar): ?><option value="<?= (int)$ar['reason_id'] ?>" <?= ((int)$ar['reason_id'] === $accReasonVal) ? 'selected' : '' ?>><?= e($ar['label']) ?></option><?php endforeach; ?>
             </select>
+            <span class="field-error" role="alert"<?= ($respDec !== 'ACCEPTED' || empty($respErr['response_reason_id'])) ? ' hidden' : '' ?>><?= $respDec === 'ACCEPTED' ? e($respErr['response_reason_id'] ?? '') : '' ?></span>
           </div>
           <div class="field">
             <label for="accNote">Catatan untuk EO (opsional)</label>
-            <textarea id="accNote" name="response_note" rows="3" placeholder="Contoh: Mari jadwalkan meeting minggu depan."></textarea>
+            <textarea id="accNote" name="response_note" rows="3" maxlength="2000" placeholder="Contoh: Mari jadwalkan meeting minggu depan."><?= e($accNoteVal) ?></textarea>
+            <span class="field-error" role="alert"<?= ($respDec !== 'ACCEPTED' || empty($respErr['response_note'])) ? ' hidden' : '' ?>><?= $respDec === 'ACCEPTED' ? e($respErr['response_note'] ?? '') : '' ?></span>
           </div>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-light" data-close-dialog>Batal</button>
-          <button type="submit" class="btn btn-primary">Accept</button>
+          <button type="submit" class="btn btn-primary" data-loading-text="Memproses...">Accept</button>
         </div>
       </form>
     </dialog>
 
-    <dialog class="modal" id="dlgReject" aria-labelledby="dlgRejectTitle">
-      <form method="post" action="company.php?tab=proposals" onsubmit="return validateRejectForm(this)">
+    <dialog class="modal" id="dlgReject" aria-labelledby="dlgRejectTitle"<?= ($respDec === 'REJECTED' && !empty($respErr)) ? ' data-auto-open="1"' : '' ?>>
+      <form method="post" action="company.php?tab=proposals&amp;id=<?= $pid ?>" onsubmit="return validateRejectForm(this)" novalidate>
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="respond_proposal" />
         <input type="hidden" name="proposal_id" value="<?= $pid ?>" />
@@ -203,19 +209,21 @@ $statusLabels = ['NEW' => 'Baru', 'IN_REVIEW' => 'Ditinjau', 'ACCEPTED' => 'Dite
         <div class="stack" style="gap:12px">
           <div class="field">
             <label for="rejReason">Alasan penolakan</label>
-            <select id="rejReason" name="response_reason_id" required onchange="toggleRejectNoteReq(this)">
+            <select id="rejReason" name="response_reason_id" required onchange="toggleRejectNoteReq(this)"<?= ($respDec === 'REJECTED' && !empty($respErr['response_reason_id'])) ? ' aria-invalid="true"' : '' ?>>
               <option value="">Pilih alasan</option>
-              <?php foreach ($rejectReasons as $rr): ?><option value="<?= (int)$rr['reason_id'] ?>" data-requires-note="<?= (int)$rr['requires_note'] ?>"><?= e($rr['label']) ?></option><?php endforeach; ?>
+              <?php foreach ($rejectReasons as $rr): ?><option value="<?= (int)$rr['reason_id'] ?>" data-requires-note="<?= (int)$rr['requires_note'] ?>" <?= ((int)$rr['reason_id'] === $rejReasonVal) ? 'selected' : '' ?>><?= e($rr['label']) ?></option><?php endforeach; ?>
             </select>
+            <span class="field-error" role="alert"<?= ($respDec !== 'REJECTED' || empty($respErr['response_reason_id'])) ? ' hidden' : '' ?>><?= $respDec === 'REJECTED' ? e($respErr['response_reason_id'] ?? '') : '' ?></span>
           </div>
           <div class="field">
             <label for="rejNote">Catatan <span class="reject-note-req muted">(opsional)</span></label>
-            <textarea id="rejNote" name="response_note" rows="3" placeholder="Masukan singkat untuk EO"></textarea>
+            <textarea id="rejNote" name="response_note" rows="3" maxlength="2000" placeholder="Masukan singkat untuk EO"<?= ($respDec === 'REJECTED' && !empty($respErr['response_note'])) ? ' aria-invalid="true"' : '' ?>><?= e($rejNoteVal) ?></textarea>
+            <span class="field-error" data-reject-note-error role="alert"<?= ($respDec !== 'REJECTED' || empty($respErr['response_note'])) ? ' hidden' : '' ?>><?= $respDec === 'REJECTED' ? e($respErr['response_note'] ?? '') : '' ?></span>
           </div>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-light" data-close-dialog>Batal</button>
-          <button type="submit" class="btn btn-danger">Reject</button>
+          <button type="submit" class="btn btn-danger" data-loading-text="Memproses...">Reject</button>
         </div>
       </form>
     </dialog>
