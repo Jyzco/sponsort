@@ -1,4 +1,5 @@
 <?php
+// View dashboard EO: kelengkapan profil, statistik event, proposal, dan izin partner.
 
 /** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];

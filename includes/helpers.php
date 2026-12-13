@@ -1,4 +1,5 @@
 <?php
+// Kumpulan helper global: sanitasi HTML, format tanggal/rupiah, enkripsi chat, upload file, dan flash.
 require_once __DIR__ . '/config.php';
 
 
@@ -301,6 +302,7 @@ function handle_pdf_upload(array $file): array
     ];
 }
 
+// Validasi dan simpan upload gambar (logo atau cover event) dengan cek MIME dan ukuran.
 function validate_and_store_image_upload(
     array $file,
     int $maxBytes,
@@ -380,6 +382,7 @@ function delete_proposal_file(?string $ref): void
     delete_uploaded_file(UPLOAD_PROPOSALS_DIR, $ref);
 }
 
+// Buat file PDF contoh secara lokal tanpa library eksternal jika belum tersedia.
 function generate_sample_pdf(string $destPath, string $eventTitle, string $eoName, string $location, string $fundingStr): void
 {
     $escPdf = static fn(string $s): string => str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], preg_replace('/[^\x20-\x7E]/', '', $s));
@@ -433,6 +436,7 @@ function generate_sample_pdf(string $destPath, string $eventTitle, string $eoNam
     file_put_contents($destPath, $pdf);
 }
 
+// Simpan pesan notifikasi sementara (flash) di session untuk ditampilkan setelah redirect.
 function set_flash(string $type, string $message): void
 {
     $_SESSION['flash'] = ['type' => $type, 'message' => $message];

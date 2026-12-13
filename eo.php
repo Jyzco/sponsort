@@ -1,4 +1,5 @@
 <?php
+// Controller workspace EO: kelola event, pengajuan proposal, dan izin logo partner.
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/workspace_actions.php';
@@ -31,6 +32,7 @@ if (is_post_max_size_exceeded()) {
         redirect_with_flash('eo.php?tab=' . $tab, 'danger', 'Akun EO Anda berstatus ' . $user['verification_status'] . '. Fitur ini terbuka setelah verifikasi Admin.', 303);
     }
 
+    // Simpan atau perbarui data event beserta kategori, audiens, dan foto cover.
     if ($action === 'save_event_item') {
         $eventId = parse_strict_nonneg_int($_POST['event_id'] ?? '0', 999999999) ?? 0;
         $tokenScope = 'event_' . $eventId;
@@ -343,6 +345,7 @@ if (is_post_max_size_exceeded()) {
                 }
             }
         }
+    // Hapus event milik EO beserta file cover jika belum terikat proposal.
     } elseif ($action === 'delete_event') {
         $eventId = parse_strict_nonneg_int($_POST['event_id'] ?? '0', 999999999) ?? 0;
         try {
@@ -369,6 +372,7 @@ if (is_post_max_size_exceeded()) {
             app_log_error('db', 'delete_event', $e->getMessage());
             redirect_with_flash('eo.php?tab=events', 'danger', 'Gagal menghapus Event. Silakan coba lagi.', 303);
         }
+    // Kirim proposal PDF baru ke Company dan buka ruang diskusi otomatis.
     } elseif ($action === 'send_proposal') {
         $companyId = parse_strict_nonneg_int($_POST['company_id'] ?? '0', 999999999) ?? 0;
         $tokenScope = 'proposal_' . $companyId;
@@ -471,6 +475,7 @@ if (is_post_max_size_exceeded()) {
                 $_GET['company_id'] = $companyId;
             }
         }
+    // Setujui atau tolak permintaan tampilnya logo EO di bagian Partner Kami.
     } elseif ($action === 'decide_partner_logo') {
         $proposalId = parse_strict_nonneg_int($_POST['proposal_id'] ?? '0', 999999999) ?? 0;
         $decision = (string)($_POST['decision'] ?? '');

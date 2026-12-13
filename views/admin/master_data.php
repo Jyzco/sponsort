@@ -1,4 +1,5 @@
 <?php
+// View pengelolaan master data (tambah dan aktif/nonaktifkan item lookup).
 
 /** @var array<string, array{pk: string, label: string}> $lookupMap Disiapkan oleh admin.php */
 ?>

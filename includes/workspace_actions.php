@@ -27,6 +27,7 @@ function handle_shared_workspace_post(array $user, string $tab, array &$formStat
         return;
     }
 
+    // Proses pembaruan profil organisasi, logo, dan preferensi minimal (3+2).
     if ($action === 'update_profile') {
         $profile = $user['profile'] ?? [];
         $rawName = trim((string)($_POST['name'] ?? ''));

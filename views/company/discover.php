@@ -1,4 +1,5 @@
 <?php
+// View pencarian Event terpublikasi lengkap dengan filter, skor kecocokan, dan form minat.
 /** @var array $user Disiapkan oleh controller */
 $uid = (int)$user['user_id'];
 $q = trim((string)($_GET['q'] ?? ''));

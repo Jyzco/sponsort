@@ -1,4 +1,5 @@
 <?php
+// Penutup shell workspace, dialog modal global, dan pemuatan skrip app.js.
 ?>
 <?php if (!empty($isWorkspace)): ?>
   </div><!-- /.workspace-content -->

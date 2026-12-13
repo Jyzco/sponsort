@@ -1,4 +1,5 @@
 <?php
+// View bersama daftar notifikasi pengguna dan tombol tandai semua sudah dibaca.
 
 /** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];

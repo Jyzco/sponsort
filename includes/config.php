@@ -4,6 +4,7 @@ if (is_file(__DIR__ . '/config.local.php')) {
     require_once __DIR__ . '/config.local.php';
 }
 
+// Konfigurasi default aplikasi, direktori upload, batas ukuran file, dan daftar referensi.
 define('APP_NAME', 'SponSort');
 define('APP_TAGLINE', 'Sort The SponSort and Make It Short');
 

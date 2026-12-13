@@ -1,10 +1,11 @@
 <?php
+// View kotak masuk proposal Company: detail PDF, riwayat status, dan form keputusan.
 /** @var array $user Disiapkan oleh controller */
 $uid = (int)$user['user_id'];
 $statusFilter = $_GET['status'] ?? '';
 $selectedId = (int)($_GET['id'] ?? 0);
 
-// Transaction T7: Automatic NEW -> IN_REVIEW on open
+// Transaksi T7: ubah status NEW menjadi IN_REVIEW otomatis saat proposal dibuka Company.
 if ($selectedId > 0 && is_verified_user($user)) {
     $checkProp = db_fetch_one(
         'SELECT proposal_id, event_id, company_id, status FROM proposal WHERE proposal_id = ? AND company_id = ? LIMIT 1',

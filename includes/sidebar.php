@@ -1,4 +1,5 @@
 <?php
+// Sidebar desktop dan bottom-bar mobile dengan badge notifikasi/verifikasi dinamis.
 
 /** @var array $user Disiapkan oleh controller */
 /** @var string $tab Tab aktif, disiapkan oleh controller */

@@ -2,6 +2,7 @@
 // Semua query lewat fungsi di sini menggunakan prepared statement untuk mencegah SQL injection.
 require_once __DIR__ . '/config.php';
 
+// Tampilkan respons JSON atau HTML ramah jika MySQL/MariaDB belum terhubung.
 function render_db_unavailable_response(): never
 {
     if (!headers_sent()) {
@@ -39,6 +40,7 @@ function render_db_unavailable_response(): never
     exit;
 }
 
+// Koneksi singleton mysqli dengan mode strict exception dan charset utf8mb4.
 function db(): mysqli
 {
     static $conn = null;

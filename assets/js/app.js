@@ -1,3 +1,4 @@
+// Skrip klien SponSort: modal/dialog, AJAX save & chat, validasi file, draft form, dan navigasi.
 function getCsrfToken() {
   const meta = document.querySelector('meta[name="csrf-token"]');
   return meta ? meta.getAttribute('content') || '' : '';
@@ -76,6 +77,7 @@ async function parseJsonResponse(res) {
   }
 }
 
+// Toggle simpan privat Event/Company via api/action.php tanpa memicu notifikasi.
 async function toggleSaveAjax(btn, actionName, idField, targetId, reloadOnUnsave = false) {
   if (btn.dataset.busy === '1') return;
   btn.dataset.busy = '1';
@@ -161,6 +163,7 @@ function setChatError(msg) {
   }
 }
 
+// Kirim pesan Discussion Room secara AJAX dan tampilkan balasan tanpa reload halaman.
 async function submitChatAjax(e) {
   e.preventDefault();
   const form = e.target;
@@ -289,6 +292,7 @@ function setFieldError(input, errEl, message) {
   }
 }
 
+// Validasi ukuran dan tipe MIME file (PDF/gambar) di sisi klien sebelum unggah.
 function initFileValidation(input) {
   const field = input.closest('.field');
   if (!field) return;
@@ -512,6 +516,7 @@ function initFormDraft(form, uid) {
   form.addEventListener('change', saveDraft);
 }
 
+// Validasi input wajib, file unggahan, dan batas minimal pilihan (3+2 / event) sebelum submit.
 function validateWorkspaceForm(form) {
   let ok = true;
   let firstBad = null;
@@ -595,6 +600,7 @@ function validateWorkspaceForm(form) {
   return ok;
 }
 
+// Inisialisasi pasca-muat: bersihkan draft terkirim, pasang polling chat, dan menu mobile.
 document.addEventListener('DOMContentLoaded', () => {
   const uid = document.body ? document.body.getAttribute('data-uid') || '0' : '0';
   const clearList = (document.body && document.body.getAttribute('data-clear-drafts')) || '';

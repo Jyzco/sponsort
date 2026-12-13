@@ -1,4 +1,5 @@
 <?php
+// Halaman publik ringkasan kontribusi platform dan sebaran event terhadap target SDG.
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 

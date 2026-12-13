@@ -1,4 +1,5 @@
 <?php
+// View daftar proposal terkirim oleh EO, detail status respons, dan link cetak bukti.
 
 /** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];

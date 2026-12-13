@@ -1,4 +1,5 @@
 <?php
+// Komponen UI bersama: ikon SVG inline, logo, avatar, badge status, dan resolusi foto entitas.
 
 const UI_ICONS = [
     'dashboard' => '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
@@ -50,6 +51,7 @@ const UI_ICONS = [
     'infinity' => '<path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/>',
 ];
 
+// Render ikon SVG inline berdasarkan kunci pada UI_ICONS.
 function icon(string $name, int $size = 20, string $class = '', string $label = ''): string
 {
     $paths = UI_ICONS[$name] ?? UI_ICONS['info'];

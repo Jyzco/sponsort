@@ -1,4 +1,5 @@
 <?php
+// Manajemen sesi aman, proteksi CSRF, form token anti-duplikasi, dan guard role.
 require_once __DIR__ . '/db.php';
 
 function start_secure_session(): void
@@ -21,6 +22,7 @@ function start_secure_session(): void
 start_secure_session();
 
 
+// Hasilkan dan verifikasi token CSRF per sesi untuk form dan request AJAX.
 function csrf_token(): string
 {
     if (empty($_SESSION['csrf_token'])) {
@@ -131,6 +133,7 @@ function logout_user(): void
     }
 }
 
+// Ambil data user aktif beserta profil EO/Company (di-cache per request).
 function current_user(bool $refresh = false): ?array
 {
     static $cached = null;

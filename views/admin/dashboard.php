@@ -1,4 +1,5 @@
 <?php
+// View ringkasan metrik platform untuk Admin (jumlah akun, event, proposal, dan diskusi).
 $kpi = db_fetch_one(
   'SELECT
        (SELECT COUNT(*) FROM user_account WHERE role = "EO") AS total_eo,

@@ -11,7 +11,7 @@ require_once __DIR__ . '/../includes/helpers.php';
 
 $conn = db();
 
-// Clean existing transactional & profile tables while keeping lookup tables intact
+// Kosongkan tabel transaksi dan profil; tabel referensi lookup tetap dipertahankan.
 $conn->query('SET FOREIGN_KEY_CHECKS = 0');
 foreach ([
     'notification',
@@ -38,7 +38,7 @@ $conn->query('SET FOREIGN_KEY_CHECKS = 1');
 
 $demoHash = password_hash('password123', PASSWORD_BCRYPT);
 
-// 1. User Accounts (1 Admin, 3 Verified EO, 3 Verified Company, 1 Pending Company)
+// 1. Akun pengguna (1 Admin, 3 EO terverifikasi, 3 Company terverifikasi, 1 Company pending).
 $users = [
     // [user_id, email, role, verification_status, verified_by, verified_at, rejection_reason, display_name]
     [1, 'admin@sponsort.id',         'ADMIN',   'VERIFIED', null, '2026-10-01 08:00:00', null, 'Tim Verifikasi SponSort'],
@@ -61,7 +61,7 @@ foreach ($users as $u) {
 }
 $stmtUser->close();
 
-// 2. Event Organizers
+// 2. Profil Event Organizer.
 $eos = [
     [
         2, 'Northstar Collective', 1,
@@ -89,7 +89,7 @@ foreach ($eos as $eo) {
 }
 $stmtEo->close();
 
-// EO Preferences (>=3 categories, >=2 audiences)
+// Preferensi EO (minimal 3 kategori, 2 target audiens).
 $eoCats = [
     [2, 1], [2, 2], [2, 4], [2, 5],
     [3, 2], [3, 3], [3, 1],
@@ -107,7 +107,7 @@ foreach ($eoAuds as [$eoId, $audId]) {
     db_exec('INSERT INTO eo_target_audience (eo_id, audience_id) VALUES (?, ?)', 'ii', [$eoId, $audId]);
 }
 
-// 3. Companies
+// 3. Profil Company.
 $companies = [
     [
         5, 'Verdant Labs', 1,
@@ -140,7 +140,7 @@ foreach ($companies as $c) {
 }
 $stmtCmp->close();
 
-// Company Preferences (>=3 interests, >=2 objectives)
+// Preferensi Company (minimal 3 minat, 2 tujuan).
 $cmpInterests = [
     [5, 1], [5, 2], [5, 3], [5, 6],
     [6, 3], [6, 5], [6, 8],
@@ -160,7 +160,7 @@ foreach ($cmpObjectives as [$cId, $oId]) {
     db_exec('INSERT INTO company_objective (company_id, objective_id) VALUES (?, ?)', 'ii', [$cId, $oId]);
 }
 
-// 4. Events (6 rich events)
+// 4. Data Event awal (6 event).
 $events = [
     [
         1, 2, 'Nusantara Creative & Green Economy Summit 2027',
@@ -251,7 +251,7 @@ foreach ($events as $ev) {
 }
 $stmtEv->close();
 
-// Event Categories & Audiences
+// Kategori dan target audiens per event.
 $evCats = [
     [1, 1], [1, 2], [1, 4],
     [2, 6], [2, 1],
@@ -275,7 +275,7 @@ foreach ($evAuds as [$eId, $aId]) {
     db_exec('INSERT INTO event_target_audience (event_id, audience_id) VALUES (?, ?)', 'ii', [$eId, $aId]);
 }
 
-// 5. Generate real Sample PDFs for seeded proposals
+// 5. Buat file PDF contoh untuk proposal awal.
 $pdfDir = UPLOAD_PROPOSALS_DIR;
 if (!is_dir($pdfDir)) {
     mkdir($pdfDir, 0775, true);
@@ -395,15 +395,10 @@ foreach ($proposalsData as $p) {
 }
 $stmtProp->close();
 
-// Also generate a ready-to-download blank/sample PDF for EO testing upload
+// Buat satu file PDF contoh siap unduh untuk uji unggah EO.
 generate_sample_pdf($pdfDir . '/sample-proposal-sponsort.pdf', 'Sample Event Sponsorship Deck 2027', 'Event Organizer Demo', 'Jakarta', 'IDR 25.000.000');
 
-// 6. Conversations & Encrypted Messages
-// Conv 1: INTEREST (Verdant Labs interested in Event 1 from Northstar) -> OPEN
-// Conv 2: PROPOSAL 2 (Campus Career Expo - Verdant Labs) -> OPEN (ACCEPTED)
-// Conv 3: PROPOSAL 3 (Semarang UMKM - Verdant Labs) -> OPEN (IN_REVIEW)
-// Conv 4: PROPOSAL 4 (Bandung AI Hackathon - Orbit Digital) -> OPEN (ACCEPTED)
-// Conv 5: PROPOSAL 5 (Nusantara - Aurora Creative) -> CLOSED (REJECTED)
+// 6. Ruang diskusi dan pesan terenkripsi (OPEN untuk aktif/disetujui, CLOSED untuk ditolak).
 $convs = [
     [1, 1, 5, 'INTEREST', null, 'OPEN',   '2026-12-01 10:00:00', null],
     [2, 2, 5, 'PROPOSAL', 2,    'OPEN',   '2026-11-19 14:20:00', null],
@@ -438,11 +433,7 @@ foreach ($rawMessages as $m) {
 }
 $stmtMsg->close();
 
-// 7. Partner Kami Approvals (for ACCEPTED proposals 2 and 4)
-// Proposal 2 (Northstar <-> Verdant Labs): APPROVED so Partner Kami shows immediately on Verdant profile!
-// Proposal 4 (PixelForge <-> Orbit Digital): APPROVED
-// Let's also create a PENDING approval on an extra accepted proposal or keep Proposal 2 PENDING?
-// Better: Add Proposal 6 (EcoYouth Packaging -> Verdant Labs ACCEPTED) with PENDING Partner Kami approval so Northstar Collective can test approving it live!
+// 7. Data izin tampil logo Partner Kami (APPROVED dan PENDING untuk uji persetujuan EO).
 generate_sample_pdf($pdfDir . '/proposal-ecoyouth-verdant.pdf', 'EcoYouth Packaging & Circular Workshop', 'Northstar Collective', 'Bandung', 'IDR 25.000.000 (Single Sponsor)');
 db_exec(
     'INSERT INTO proposal (proposal_id, event_id, company_id, requested_amount, proposal_message, status, document_ref, document_name, sent_at, opened_at, responded_at, response_reason_id, response_note)
@@ -460,16 +451,16 @@ db_exec(
 $enc6 = encrypt_chat_body('Proposal EcoYouth Workshop disetujui! Silakan setujui izin Partner Kami jika logo Northstar ingin ditampilkan.', 6);
 db_exec('INSERT INTO message (conversation_id, sender_id, body, sent_at) VALUES (6, 5, ?, "2026-11-30 15:05:00")', 's', [$enc6]);
 
-// Partner Display Approvals
+// Simpan status persetujuan Partner Kami.
 db_exec('INSERT INTO partner_display_approval (proposal_id, status, requested_at, decided_at) VALUES (2, "APPROVED", "2026-11-21 11:10:00", "2026-11-21 14:00:00")');
 db_exec('INSERT INTO partner_display_approval (proposal_id, status, requested_at, decided_at) VALUES (4, "APPROVED", "2026-11-25 16:30:00", "2026-11-26 09:00:00")');
 db_exec('INSERT INTO partner_display_approval (proposal_id, status, requested_at, decided_at) VALUES (6, "PENDING", "2026-11-30 15:00:00", NULL)');
 
-// 8. Private Saved Events & Saved Companies
+// 8. Data simpan privat Event dan Company.
 db_exec('INSERT INTO saved_event (company_id, event_id, saved_at) VALUES (5, 1, "2026-12-01 09:50:00"), (5, 4, "2026-12-02 14:00:00"), (7, 2, "2026-12-03 11:00:00")');
 db_exec('INSERT INTO saved_company (eo_id, company_id, saved_at) VALUES (2, 5, "2026-11-15 10:00:00"), (2, 7, "2026-11-20 11:00:00"), (3, 7, "2026-11-21 08:00:00")');
 
-// 9. Notifications (strictly honoring XOR arc: conversation_id XOR proposal_id)
+// 9. Notifikasi (mematuhi constraint XOR: hanya conversation_id atau proposal_id).
 $notifs = [
     [2, 'INTEREST_RECEIVED',        1,    null, 'Verdant Labs menyatakan tertarik pada Nusantara Creative & Green Economy Summit 2027.', 0],
     [5, 'PROPOSAL_RECEIVED',        null, 1,    'Northstar Collective mengirimkan proposal untuk Nusantara Creative & Green Economy Summit 2027.', 0],

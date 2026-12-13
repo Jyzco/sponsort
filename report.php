@@ -1,4 +1,5 @@
 <?php
+// Halaman laporan cetak resmi (bukti proposal, ringkasan kesepakatan, dan daftar belum direspons).
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
@@ -117,7 +118,7 @@ require __DIR__ . '/includes/header.php';
         </p>
       <?php endif; ?>
 
-    <?php else: // unresponded report
+    <?php else: // Laporan daftar proposal aktif yang belum mendapat keputusan final ?>
       if ($role === 'EO') {
         $rows = db_fetch_all(
           'SELECT p.*, e.name AS event_name, cmp.name AS partner_name

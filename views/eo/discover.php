@@ -1,4 +1,5 @@
 <?php
+// View pencarian Company terverifikasi lengkap dengan filter dan modal kirim proposal.
 
 /** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];
@@ -22,7 +23,7 @@ $myPublishedEvents = db_fetch_all(
   [$uid]
 );
 
-// Build filtered query on v_company_discovery
+// Susun filter pencarian Company pada view v_company_discovery.
 $where = ['v.verification_status = "VERIFIED"'];
 $types = '';
 $params = [];

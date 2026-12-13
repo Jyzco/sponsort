@@ -1,4 +1,5 @@
 <?php
+// View daftar Company yang disimpan secara privat oleh EO.
 
 /** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];

@@ -1,4 +1,5 @@
 <?php
+// View bersama pengaturan profil organisasi, unggah logo, dan preferensi (3+2).
 
 /** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];

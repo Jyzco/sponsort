@@ -1,4 +1,5 @@
 <?php
+// View persetujuan EO atas permintaan tampilnya logo di bagian Partner Kami.
 
 /** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];

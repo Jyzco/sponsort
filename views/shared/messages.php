@@ -1,4 +1,5 @@
 <?php
+// View bersama Discussion Room: daftar percakapan dan chat terenkripsi EO-Company.
 
 /** @var array $user Pengguna yang sedang login, disiapkan oleh controller (eo.php / company.php) */
 $uid = (int)$user['user_id'];

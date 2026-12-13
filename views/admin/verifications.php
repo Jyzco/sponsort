@@ -1,4 +1,5 @@
 <?php
+// View antrean verifikasi akun EO/Company dan toggle status aktif pengguna.
 $accounts = db_fetch_all(
   'SELECT u.user_id, u.email, u.role, u.is_active, u.verification_status, u.verified_at, u.rejection_reason, u.created_at,
             COALESCE(eo.name, cmp.name, u.display_name) AS org_name,

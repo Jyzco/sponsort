@@ -1,4 +1,5 @@
 <?php
+// Hapus sesi login lalu arahkan kembali ke halaman masuk dengan pesan info.
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 

@@ -1,4 +1,5 @@
 <?php
+// Halaman autentikasi masuk pengguna (EO, Company, dan Admin).
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
@@ -37,6 +38,7 @@ $pageTitle = 'Masuk · SponSort';
 $bodyClass = 'auth-body';
 require __DIR__ . '/includes/header.php';
 
+// Daftar akun demo untuk pengisian cepat form login saat pengujian.
 $demoAccounts = [
     ['Northstar Collective', 'Event Organizer', 'eo@northstar.id'],
     ['Verdant Labs', 'Company', 'company@verdant.id'],

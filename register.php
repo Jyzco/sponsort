@@ -1,4 +1,5 @@
 <?php
+// Pendaftaran akun 3 langkah (akun, profil organisasi, preferensi) berbasis session draft.
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
@@ -71,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $draft['role'] = $rawRole;
                 $draft['email'] = $email;
-                // Confirm password validated here and never stored (FR-02)
+                // Konfirmasi password divalidasi di sini dan tidak pernah disimpan (FR-02).
                 $draft['password_hash'] = password_hash($pass, PASSWORD_BCRYPT);
                 $_SESSION['reg_draft'] = $draft;
                 header('Location: register.php?step=2', true, 303);
@@ -187,7 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $step = 3;
         } else {
             try {
-                // Atomic Transaction T12: user_account + subtype + preferences
+                // Transaksi atomik: simpan user_account, profil EO/Company, dan preferensi sekaligus.
                 $newUserId = db_transaction(function () use ($draft, $prefA, $prefB) {
                     $uid = db_insert(
                         'INSERT INTO user_account (email, password_hash, role, is_active, verification_status, created_at)

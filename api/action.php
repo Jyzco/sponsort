@@ -1,4 +1,5 @@
 <?php
+// Endpoint AJAX privat untuk aksi simpan, chat terenkripsi, dan notifikasi.
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
@@ -15,6 +16,7 @@ $action = $_POST['action'] ?? ($_GET['action'] ?? '');
 $uid = (int)$user['user_id'];
 $role = $user['role'];
 
+// Aksi baca hanya boleh GET; aksi ubah data wajib POST + token CSRF.
 $readOnlyActions = ['fetch_messages'];
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !in_array($action, $readOnlyActions, true)) {
     http_response_code(405);
@@ -42,7 +44,7 @@ try {
                 db_exec('DELETE FROM saved_event WHERE company_id = ? AND event_id = ?', 'ii', [$uid, $eventId]);
                 echo json_encode(['ok' => true, 'saved' => false, 'message' => 'Event dihapus dari daftar tersimpan (privat).']);
             } else {
-                // Save is strictly private: NO notification row inserted (BR-05)
+                // Simpan bersifat privat: tidak membuat notifikasi ke EO (BR-05).
                 db_exec('INSERT IGNORE INTO saved_event (company_id, event_id, saved_at) VALUES (?, ?, NOW())', 'ii', [$uid, $eventId]);
                 echo json_encode(['ok' => true, 'saved' => true, 'message' => 'Event disimpan secara privat (tanpa notifikasi ke EO).']);
             }
@@ -59,7 +61,7 @@ try {
                 db_exec('DELETE FROM saved_company WHERE eo_id = ? AND company_id = ?', 'ii', [$uid, $companyId]);
                 echo json_encode(['ok' => true, 'saved' => false, 'message' => 'Company dihapus dari daftar tersimpan (privat).']);
             } else {
-                // Save is strictly private: NO notification row inserted (BR-06)
+                // Simpan bersifat privat: tidak membuat notifikasi ke Company (BR-06).
                 db_exec('INSERT IGNORE INTO saved_company (eo_id, company_id, saved_at) VALUES (?, ?, NOW())', 'ii', [$uid, $companyId]);
                 echo json_encode(['ok' => true, 'saved' => true, 'message' => 'Company disimpan secara privat (tanpa notifikasi ke Company).']);
             }

@@ -1,5 +1,5 @@
 <?php
-
+// Pembuka dokumen HTML global: meta CSRF, toast flash message, dan state user untuk JS.
 $pageTitle = $pageTitle ?? 'SponSort - Platform Discovery & Pengajuan Sponsorship';
 $bodyClass = $bodyClass ?? '';
 $flash = function_exists('get_flash') ? get_flash() : null;

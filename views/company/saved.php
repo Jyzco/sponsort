@@ -1,4 +1,5 @@
 <?php
+// View daftar Event yang disimpan secara privat oleh Company.
 /** @var array $user Disiapkan oleh controller */
 $uid = (int)$user['user_id'];
 

@@ -1,4 +1,5 @@
 <?php
+// View ringkasan inventaris tabel dan SQL views database untuk pemantauan Admin.
 $tableGroups = [
   'Akun & Profil (Super/Subtype: 3 Tabel)' => ['user_account', 'event_organizer', 'company'],
   'Preferensi (Junction N:M: 4 Tabel)' => ['company_interest', 'company_objective', 'eo_event_category', 'eo_target_audience'],

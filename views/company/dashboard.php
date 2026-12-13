@@ -1,4 +1,5 @@
 <?php
+// View dashboard Company: kelengkapan profil, ringkasan proposal masuk, dan event rekomendasi.
 /** @var array $user Disiapkan oleh controller */
 $uid = (int)$user['user_id'];
 $completion = calculate_profile_completion($user['profile']);

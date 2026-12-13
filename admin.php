@@ -1,4 +1,5 @@
 <?php
+// Controller workspace Admin: verifikasi akun dan CRUD master data.
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
@@ -10,7 +11,7 @@ if (!in_array($tab, $allowedTabs, true)) {
     $tab = 'dashboard';
 }
 
-// Lookup table allowlist for Admin Master Data CRUD
+// Daftar tabel lookup yang diizinkan untuk CRUD Master Data Admin.
 $lookupMap = [
     'industry' => ['pk' => 'industry_id', 'label' => 'Industri Perusahaan'],
     'organization_type' => ['pk' => 'organization_type_id', 'label' => 'Tipe Organisasi EO'],
@@ -29,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $action = (string)($_POST['action'] ?? '');
 
+    // Tangani aksi verifikasi akun, toggle aktif user, dan master data.
     try {
         if ($action === 'verify_account') {
             $targetId = parse_strict_nonneg_int($_POST['user_id'] ?? '0', 999999999) ?? 0;

@@ -1,4 +1,5 @@
 <?php
+// Landing page publik SponSort beserta ringkasan statistik dan event pilihan.
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 
@@ -437,6 +438,7 @@ function ms(string $name, string $class = ''): string
   </footer>
 
   <script>
+// Toggle menu navigasi mobile dan auto-tutup notifikasi toast.
     (() => {
       const btn = document.querySelector('.nav-burger');
       const menu = document.getElementById('mnav');

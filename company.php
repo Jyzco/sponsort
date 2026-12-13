@@ -1,4 +1,5 @@
 <?php
+// Controller workspace Company: kelola discovery event, ketertarikan, dan respons proposal.
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/workspace_actions.php';
@@ -28,6 +29,7 @@ if (is_post_max_size_exceeded()) {
         redirect_with_flash('company.php?tab=' . $tab, 'danger', 'Akun Perusahaan Anda berstatus ' . $user['verification_status'] . '. Fitur ini terbuka setelah verifikasi Admin.', 303);
     }
 
+    // Buka Discussion Room terenkripsi dari tombol "I'm Interested" di Discover.
     if ($action === 'im_interested') {
         $eventId = parse_strict_nonneg_int($_POST['event_id'] ?? '0', 999999999) ?? 0;
         $msgText = trim((string)($_POST['initial_message'] ?? ''));
@@ -101,6 +103,7 @@ if (is_post_max_size_exceeded()) {
                 $_GET['event_id'] = $eventId;
             }
         }
+    // Proses keputusan final Company (ACCEPTED/REJECTED) dan sinkronkan status ruang diskusi.
     } elseif ($action === 'respond_proposal') {
         $proposalId = parse_strict_nonneg_int($_POST['proposal_id'] ?? '0', 999999999) ?? 0;
         $decision = (string)($_POST['decision'] ?? '');
