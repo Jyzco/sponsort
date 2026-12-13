@@ -5,7 +5,7 @@
  */
 require_once __DIR__ . '/config.php';
 
-/** Mengembalikan koneksi singleton MySQLi dengan charset utf8mb4. */
+/** Mengembalikan koneksi singleton MySQLi (lokal XAMPP maupun Cloud MySQL via SSL/TLS) dengan charset utf8mb4. */
 function db(): mysqli
 {
     static $conn = null;
@@ -14,7 +14,36 @@ function db(): mysqli
     }
 
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
+    if (DB_SSL) {
+        $conn = mysqli_init();
+        if (!$conn) {
+            throw new RuntimeException('Gagal menginisialisasi koneksi MySQLi.');
+        }
+        $conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 10);
+        $flags = MYSQLI_CLIENT_SSL;
+        if (DB_SSL_CA !== '') {
+            $caPath = DB_SSL_CA;
+            if (str_contains($caPath, 'BEGIN CERTIFICATE')) {
+                $tmpCa = sys_get_temp_dir() . '/sponsort-db-ca.pem';
+                if (!is_file($tmpCa) || hash_file('sha256', $tmpCa) !== hash('sha256', $caPath)) {
+                    file_put_contents($tmpCa, $caPath);
+                }
+                $caPath = $tmpCa;
+            }
+            if (is_file($caPath)) {
+                $conn->ssl_set(null, null, $caPath, null, null);
+                $conn->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, true);
+            }
+        } else {
+            $conn->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, false);
+            if (defined('MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT')) {
+                $flags |= MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT;
+            }
+        }
+        $conn->real_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT, null, $flags);
+    } else {
+        $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
+    }
     $conn->set_charset('utf8mb4');
     return $conn;
 }

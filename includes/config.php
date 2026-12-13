@@ -19,6 +19,10 @@ if (!defined('DB_NAME')) define('DB_NAME', getenv('SPONSORT_DB_NAME') ?: 'sponso
 
 // Kunci enkripsi pesan tidak disimpan hardcoded di repo; isi lewat config.local.php atau env SPONSORT_CHAT_KEY.
 if (!defined('CHAT_ENC_KEY')) define('CHAT_ENC_KEY', (string)(getenv('SPONSORT_CHAT_KEY') ?: ''));
+if (!defined('DB_SSL')) define('DB_SSL', in_array(strtolower((string)(getenv('SPONSORT_DB_SSL') ?: '0')), ['1', 'true', 'yes', 'required'], true));
+if (!defined('DB_SSL_CA')) define('DB_SSL_CA', (string)(getenv('SPONSORT_DB_SSL_CA') ?: ''));
+if (!defined('IS_VERCEL')) define('IS_VERCEL', (bool)(getenv('VERCEL') ?: getenv('VERCEL_ENV')));
+if (!defined('BLOB_READ_WRITE_TOKEN')) define('BLOB_READ_WRITE_TOKEN', (string)(getenv('BLOB_READ_WRITE_TOKEN') ?: ''));
 
 define('ROOT_DIR', dirname(__DIR__));
 define('UPLOAD_PROPOSALS_DIR', ROOT_DIR . '/assets/uploads/proposals');

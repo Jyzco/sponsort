@@ -135,7 +135,7 @@ CREATE TABLE `conversation` (
 
 LOCK TABLES `conversation` WRITE;
 /*!40000 ALTER TABLE `conversation` DISABLE KEYS */;
-INSERT INTO `conversation` VALUES (1,1,5,'INTEREST',NULL,'OPEN','1:5','2026-12-01 10:00:00',NULL),(2,2,5,'PROPOSAL',2,'OPEN',NULL,'2026-11-19 14:20:00',NULL),(3,5,5,'PROPOSAL',3,'OPEN',NULL,'2026-10-26 10:00:00',NULL),(4,4,7,'PROPOSAL',4,'OPEN',NULL,'2026-11-23 09:45:00',NULL),(5,1,6,'PROPOSAL',5,'CLOSED',NULL,'2026-11-11 15:00:00','2026-11-13 10:05:00'),(6,3,5,'PROPOSAL',6,'OPEN',NULL,'2026-11-28 11:00:00',NULL);
+INSERT INTO `conversation` (`conversation_id`,`event_id`,`company_id`,`source`,`proposal_id`,`state`,`created_at`,`closed_at`) VALUES (1,1,5,'INTEREST',NULL,'OPEN','2026-12-01 10:00:00',NULL),(2,2,5,'PROPOSAL',2,'OPEN','2026-11-19 14:20:00',NULL),(3,5,5,'PROPOSAL',3,'OPEN','2026-10-26 10:00:00',NULL),(4,4,7,'PROPOSAL',4,'OPEN','2026-11-23 09:45:00',NULL),(5,1,6,'PROPOSAL',5,'CLOSED','2026-11-11 15:00:00','2026-11-13 10:05:00'),(6,3,5,'PROPOSAL',6,'OPEN','2026-11-28 11:00:00',NULL);
 /*!40000 ALTER TABLE `conversation` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -198,6 +198,7 @@ CREATE TABLE `event` (
   `end_date` date NOT NULL,
   `location` varchar(100) NOT NULL,
   `description` varchar(2000) NOT NULL,
+  `cover_ref` varchar(255) DEFAULT NULL COMMENT 'Foto Event opsional (assets/uploads/event-covers)',
   `sponsorship_mode` enum('SINGLE','AGGREGATE') NOT NULL DEFAULT 'AGGREGATE',
   `funding_target` bigint(20) unsigned NOT NULL DEFAULT 0,
   `estimated_attendees` int(10) unsigned NOT NULL DEFAULT 0,
@@ -223,7 +224,7 @@ CREATE TABLE `event` (
 
 LOCK TABLES `event` WRITE;
 /*!40000 ALTER TABLE `event` DISABLE KEYS */;
-INSERT INTO `event` VALUES (1,2,'Nusantara Creative & Green Economy Summit 2027','2027-02-18','2027-02-19','Jakarta','Konferensi dua hari yang mempertemukan 1.200 mahasiswa, kreator muda, dan pemimpin industri hijau untuk membahas ekonomi kreatif, inovasi berkelanjutan, dan peluang karier masa depan.','AGGREGATE',85000000,1200,'Dana Tunai & Co-Branding Booth','Logo utama pada panggung & seluruh materi publikasi, booth aktivasi eksklusif 3x3m, sesi keynote 15 menit, akses database peserta opt-in, serta laporan dampak acara.','Proposal kemitraan atau komitmen minimal paket Silver (IDR 15 Juta), materi visual brand format vektor (SVG/AI) H-14.','Brand selaras dengan isu keberlanjutan, edukasi, teknologi, atau pemberdayaan talenta muda.','SDG 8: Decent Work & Economic Growth','PUBLISHED','Raka Pratama','0812-8800-1122',1,'2026-12-06 21:37:45'),(2,2,'Campus Startup & Career Expo Jakarta 2027','2027-03-14','2027-03-15','Jakarta','Pameran karier, pitching startup mahasiswa, dan workshop kesiapan kerja bersama 40+ perusahaan mitra untuk menjembatani talenta muda ke dunia kerja layak.','AGGREGATE',60000000,900,'Main Sponsor / Booth Rekrutmen / Workshop Partner','Booth rekrutmen strategis, sesi company profile & hiring talk, penayangan video brand di main stage, serta promosi di 15 BEM kampus Jabodetabek.','Menyediakan materi presentasi atau lowongan magang/kerja bagi mahasiswa tingkat akhir.','Terbuka untuk perusahaan teknologi, fintech, FMCG, dan konsultan karier.','SDG 8: Decent Work & Economic Growth','PUBLISHED','Raka Pratama','0812-8800-1122',1,'2026-12-06 21:37:45'),(3,2,'EcoYouth Packaging & Circular Workshop','2027-04-08','2027-04-08','Bandung','Workshop intensif desain kemasan ramah lingkungan dan ekonomi sirkular untuk 250 pelaku UMKM kreatif dan mahasiswa desain produk.','SINGLE',25000000,250,'Exclusive Single Title Sponsor','Hak penamaan eksklusif acara (Presented by Brand), distribusi produk sampel ke seluruh peserta, liputan media komunitas, dan dokumentasi video profesional.','Sponsor tunggal berkomitmen penuh terhadap pendanaan workshop dan materi praktik peserta.','Diutamakan brand dengan komitmen Sustainability / ESG / Material ramah lingkungan.','SDG 12: Responsible Consumption & Production','PUBLISHED','Alya Putri','0812-9900-4455',0,'2026-12-06 21:37:45'),(4,3,'Bandung AI & Civic Hackathon 2027','2027-03-27','2027-03-29','Bandung','Kompetisi hackathon 48 jam bagi 400 developer dan mahasiswa untuk membangun solusi digital bagi layanan publik, edukasi, dan efisiensi energi.','AGGREGATE',95000000,400,'Cloud Credits, Dana Hadiah & Tech Mentoring','Branding pada sertifikat & website hackathon, API/SDK challenge track khusus brand, juri tamu dari tim engineering sponsor, serta talent scouting pemenang.','Menyediakan minimal 1 mentor teknis atau paket hadiah kategori tantangan.','Perusahaan teknologi, cloud, telekomunikasi, atau perbankan digital.','SDG 4: Quality Education','PUBLISHED','Dina Kartika','0813-7700-3344',1,'2026-12-06 21:37:45'),(5,4,'Semarang UMKM Digital & Partnership Festival','2027-04-22','2027-04-24','Semarang','Festival tiga hari yang menghubungkan 80 UMKM lokal Jawa Tengah dengan mentor bisnis, platform digital, dan mitra korporasi untuk memperluas pasar berkelanjutan.','AGGREGATE',50000000,1500,'Dana Tunai & Dukungan Logistik Acara','Tenancy booth produk, logo pada seluruh gapura dan photobooth festival, serta sesi kurasi produk unggulan bersama mitra korporasi.','Mendukung inisiatif pemberdayaan UMKM atau literasi keuangan daerah.','Terbuka untuk sektor perbankan, fintech, FMCG, dan logistik.','SDG 17: Partnerships for the Goals','PUBLISHED','Bima Nugraha','0815-6600-5566',1,'2026-12-06 21:37:45'),(6,2,'Zero-Waste Campus Music & Art Showcase','2027-05-16','2027-05-16','Yogyakarta','Draft showcase musik indie dan pameran instalasi daur ulang yang mengusung konsep zero-waste event management bagi komunitas kreatif Yogyakarta.','AGGREGATE',45000000,700,'Stage Sponsor & Activation Booth','Branding panggung utama, aktivasi produk di area festival, serta kampanye media sosial bersama 10 kreator lokal.','Mendukung prinsip pengelolaan sampah acara bebas plastik sekali pakai.','Lifestyle, F&B sehat, dan brand berkelanjutan.','SDG 12: Responsible Consumption & Production','DRAFT','Raka Pratama','0812-8800-1122',0,'2026-12-06 21:37:45');
+INSERT INTO `event` (`event_id`,`eo_id`,`name`,`start_date`,`end_date`,`location`,`description`,`sponsorship_mode`,`funding_target`,`estimated_attendees`,`sponsorship_type`,`benefits`,`requirements`,`event_criteria`,`sdg_goal`,`event_status`,`pic_name`,`pic_contact`,`show_contact`,`created_at`) VALUES (1,2,'Nusantara Creative & Green Economy Summit 2027','2027-02-18','2027-02-19','Jakarta','Konferensi dua hari yang mempertemukan 1.200 mahasiswa, kreator muda, dan pemimpin industri hijau untuk membahas ekonomi kreatif, inovasi berkelanjutan, dan peluang karier masa depan.','AGGREGATE',85000000,1200,'Dana Tunai & Co-Branding Booth','Logo utama pada panggung & seluruh materi publikasi, booth aktivasi eksklusif 3x3m, sesi keynote 15 menit, akses database peserta opt-in, serta laporan dampak acara.','Proposal kemitraan atau komitmen minimal paket Silver (IDR 15 Juta), materi visual brand format vektor (SVG/AI) H-14.','Brand selaras dengan isu keberlanjutan, edukasi, teknologi, atau pemberdayaan talenta muda.','SDG 8: Decent Work & Economic Growth','PUBLISHED','Raka Pratama','0812-8800-1122',1,'2026-12-06 21:37:45'),(2,2,'Campus Startup & Career Expo Jakarta 2027','2027-03-14','2027-03-15','Jakarta','Pameran karier, pitching startup mahasiswa, dan workshop kesiapan kerja bersama 40+ perusahaan mitra untuk menjembatani talenta muda ke dunia kerja layak.','AGGREGATE',60000000,900,'Main Sponsor / Booth Rekrutmen / Workshop Partner','Booth rekrutmen strategis, sesi company profile & hiring talk, penayangan video brand di main stage, serta promosi di 15 BEM kampus Jabodetabek.','Menyediakan materi presentasi atau lowongan magang/kerja bagi mahasiswa tingkat akhir.','Terbuka untuk perusahaan teknologi, fintech, FMCG, dan konsultan karier.','SDG 8: Decent Work & Economic Growth','PUBLISHED','Raka Pratama','0812-8800-1122',1,'2026-12-06 21:37:45'),(3,2,'EcoYouth Packaging & Circular Workshop','2027-04-08','2027-04-08','Bandung','Workshop intensif desain kemasan ramah lingkungan dan ekonomi sirkular untuk 250 pelaku UMKM kreatif dan mahasiswa desain produk.','SINGLE',25000000,250,'Exclusive Single Title Sponsor','Hak penamaan eksklusif acara (Presented by Brand), distribusi produk sampel ke seluruh peserta, liputan media komunitas, dan dokumentasi video profesional.','Sponsor tunggal berkomitmen penuh terhadap pendanaan workshop dan materi praktik peserta.','Diutamakan brand dengan komitmen Sustainability / ESG / Material ramah lingkungan.','SDG 12: Responsible Consumption & Production','PUBLISHED','Alya Putri','0812-9900-4455',0,'2026-12-06 21:37:45'),(4,3,'Bandung AI & Civic Hackathon 2027','2027-03-27','2027-03-29','Bandung','Kompetisi hackathon 48 jam bagi 400 developer dan mahasiswa untuk membangun solusi digital bagi layanan publik, edukasi, dan efisiensi energi.','AGGREGATE',95000000,400,'Cloud Credits, Dana Hadiah & Tech Mentoring','Branding pada sertifikat & website hackathon, API/SDK challenge track khusus brand, juri tamu dari tim engineering sponsor, serta talent scouting pemenang.','Menyediakan minimal 1 mentor teknis atau paket hadiah kategori tantangan.','Perusahaan teknologi, cloud, telekomunikasi, atau perbankan digital.','SDG 4: Quality Education','PUBLISHED','Dina Kartika','0813-7700-3344',1,'2026-12-06 21:37:45'),(5,4,'Semarang UMKM Digital & Partnership Festival','2027-04-22','2027-04-24','Semarang','Festival tiga hari yang menghubungkan 80 UMKM lokal Jawa Tengah dengan mentor bisnis, platform digital, dan mitra korporasi untuk memperluas pasar berkelanjutan.','AGGREGATE',50000000,1500,'Dana Tunai & Dukungan Logistik Acara','Tenancy booth produk, logo pada seluruh gapura dan photobooth festival, serta sesi kurasi produk unggulan bersama mitra korporasi.','Mendukung inisiatif pemberdayaan UMKM atau literasi keuangan daerah.','Terbuka untuk sektor perbankan, fintech, FMCG, dan logistik.','SDG 17: Partnerships for the Goals','PUBLISHED','Bima Nugraha','0815-6600-5566',1,'2026-12-06 21:37:45'),(6,2,'Zero-Waste Campus Music & Art Showcase','2027-05-16','2027-05-16','Yogyakarta','Draft showcase musik indie dan pameran instalasi daur ulang yang mengusung konsep zero-waste event management bagi komunitas kreatif Yogyakarta.','AGGREGATE',45000000,700,'Stage Sponsor & Activation Booth','Branding panggung utama, aktivasi produk di area festival, serta kampanye media sosial bersama 10 kreator lokal.','Mendukung prinsip pengelolaan sampah acara bebas plastik sekali pakai.','Lifestyle, F&B sehat, dan brand berkelanjutan.','SDG 12: Responsible Consumption & Production','DRAFT','Raka Pratama','0812-8800-1122',0,'2026-12-06 21:37:45');
 /*!40000 ALTER TABLE `event` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -749,6 +750,7 @@ SET character_set_client = utf8;
   1 AS `end_date`,
   1 AS `location`,
   1 AS `description`,
+  1 AS `cover_ref`,
   1 AS `sponsorship_mode`,
   1 AS `funding_target`,
   1 AS `estimated_attendees`,
@@ -819,7 +821,6 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = utf8mb4 */;
 /*!50001 SET collation_connection      = utf8mb4_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `v_company_discovery` AS select `c`.`user_id` AS `company_id`,`c`.`name` AS `name`,`i`.`industry_id` AS `industry_id`,`i`.`name` AS `industry`,`c`.`description` AS `description`,`c`.`location` AS `location`,`c`.`logo_ref` AS `logo_ref`,`c`.`website` AS `website`,`c`.`social_media` AS `social_media`,case when `c`.`show_contact` = 1 then `c`.`pic_name` else NULL end AS `pic_name`,case when `c`.`show_contact` = 1 then `c`.`pic_contact` else NULL end AS `pic_contact`,`c`.`show_contact` AS `show_contact`,`c`.`avatar_color` AS `avatar_color`,`u`.`verification_status` AS `verification_status` from ((`company` `c` join `industry` `i` on(`i`.`industry_id` = `c`.`industry_id`)) join `user_account` `u` on(`u`.`user_id` = `c`.`user_id` and `u`.`is_active` = 1)) */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
@@ -835,7 +836,6 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = utf8mb4 */;
 /*!50001 SET collation_connection      = utf8mb4_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `v_company_partner_kami` AS select distinct `p`.`company_id` AS `company_id`,`eo`.`user_id` AS `eo_id`,`eo`.`name` AS `eo_name`,`eo`.`logo_ref` AS `logo_ref`,`eo`.`avatar_color` AS `avatar_color`,`eo`.`location` AS `eo_location`,`e`.`event_id` AS `event_id`,`e`.`name` AS `event_name`,`a`.`decided_at` AS `decided_at` from (((`partner_display_approval` `a` join `proposal` `p` on(`p`.`proposal_id` = `a`.`proposal_id` and `p`.`status` = 'ACCEPTED')) join `event` `e` on(`e`.`event_id` = `p`.`event_id`)) join `event_organizer` `eo` on(`eo`.`user_id` = `e`.`eo_id`)) where `a`.`status` = 'APPROVED' */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
@@ -851,7 +851,6 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = utf8mb4 */;
 /*!50001 SET collation_connection      = utf8mb4_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `v_eo_public_profile` AS select `eo`.`user_id` AS `eo_id`,`eo`.`name` AS `name`,`ot`.`organization_type_id` AS `organization_type_id`,`ot`.`name` AS `organization_type`,`eo`.`description` AS `description`,`eo`.`location` AS `location`,`eo`.`logo_ref` AS `logo_ref`,`eo`.`website` AS `website`,`eo`.`social_media` AS `social_media`,case when `eo`.`show_contact` = 1 then `eo`.`pic_name` else NULL end AS `pic_name`,case when `eo`.`show_contact` = 1 then `eo`.`pic_contact` else NULL end AS `pic_contact`,`eo`.`show_contact` AS `show_contact`,`eo`.`avatar_color` AS `avatar_color`,`u`.`verification_status` AS `verification_status` from ((`event_organizer` `eo` join `organization_type` `ot` on(`ot`.`organization_type_id` = `eo`.`organization_type_id`)) join `user_account` `u` on(`u`.`user_id` = `eo`.`user_id` and `u`.`is_active` = 1)) */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
@@ -867,8 +866,7 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = utf8mb4 */;
 /*!50001 SET collation_connection      = utf8mb4_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
-/*!50001 VIEW `v_event_discovery` AS select `e`.`event_id` AS `event_id`,`e`.`eo_id` AS `eo_id`,`e`.`name` AS `name`,`e`.`start_date` AS `start_date`,`e`.`end_date` AS `end_date`,`e`.`location` AS `location`,`e`.`description` AS `description`,`e`.`sponsorship_mode` AS `sponsorship_mode`,`e`.`funding_target` AS `funding_target`,`e`.`estimated_attendees` AS `estimated_attendees`,`e`.`sponsorship_type` AS `sponsorship_type`,`e`.`benefits` AS `benefits`,`e`.`requirements` AS `requirements`,`e`.`event_criteria` AS `event_criteria`,`e`.`sdg_goal` AS `sdg_goal`,`e`.`event_status` AS `event_status`,case when `e`.`show_contact` = 1 then `e`.`pic_name` else NULL end AS `pic_name`,case when `e`.`show_contact` = 1 then `e`.`pic_contact` else NULL end AS `pic_contact`,`e`.`show_contact` AS `show_contact`,`e`.`created_at` AS `created_at`,`eo`.`name` AS `eo_name`,`ot`.`name` AS `organization_type`,`eo`.`location` AS `eo_location`,`eo`.`avatar_color` AS `eo_avatar_color`,`eo`.`logo_ref` AS `eo_logo_ref`,`u`.`verification_status` AS `eo_verification_status` from (((`event` `e` join `event_organizer` `eo` on(`eo`.`user_id` = `e`.`eo_id`)) join `organization_type` `ot` on(`ot`.`organization_type_id` = `eo`.`organization_type_id`)) join `user_account` `u` on(`u`.`user_id` = `eo`.`user_id` and `u`.`is_active` = 1)) */;
+/*!50001 VIEW `v_event_discovery` AS select `e`.`event_id` AS `event_id`,`e`.`eo_id` AS `eo_id`,`e`.`name` AS `name`,`e`.`start_date` AS `start_date`,`e`.`end_date` AS `end_date`,`e`.`location` AS `location`,`e`.`description` AS `description`,`e`.`cover_ref` AS `cover_ref`,`e`.`sponsorship_mode` AS `sponsorship_mode`,`e`.`funding_target` AS `funding_target`,`e`.`estimated_attendees` AS `estimated_attendees`,`e`.`sponsorship_type` AS `sponsorship_type`,`e`.`benefits` AS `benefits`,`e`.`requirements` AS `requirements`,`e`.`event_criteria` AS `event_criteria`,`e`.`sdg_goal` AS `sdg_goal`,`e`.`event_status` AS `event_status`,case when `e`.`show_contact` = 1 then `e`.`pic_name` else NULL end AS `pic_name`,case when `e`.`show_contact` = 1 then `e`.`pic_contact` else NULL end AS `pic_contact`,`e`.`show_contact` AS `show_contact`,`e`.`created_at` AS `created_at`,`eo`.`name` AS `eo_name`,`ot`.`name` AS `organization_type`,`eo`.`location` AS `eo_location`,`eo`.`avatar_color` AS `eo_avatar_color`,`eo`.`logo_ref` AS `eo_logo_ref`,`u`.`verification_status` AS `eo_verification_status` from (((`event` `e` join `event_organizer` `eo` on(`eo`.`user_id` = `e`.`eo_id`)) join `organization_type` `ot` on(`ot`.`organization_type_id` = `eo`.`organization_type_id`)) join `user_account` `u` on(`u`.`user_id` = `eo`.`user_id` and `u`.`is_active` = 1)) */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -883,7 +881,6 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = utf8mb4 */;
 /*!50001 SET collation_connection      = utf8mb4_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `v_proposal_summary` AS select `p`.`company_id` AS `company_id`,`e`.`eo_id` AS `eo_id`,`p`.`status` AS `status`,count(0) AS `total_count` from (`proposal` `p` join `event` `e` on(`e`.`event_id` = `p`.`event_id`)) group by `p`.`company_id`,`e`.`eo_id`,`p`.`status` */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
@@ -901,7 +898,6 @@ USE `sponsort_db`;
 /*!50001 SET character_set_results     = utf8mb4 */;
 /*!50001 SET collation_connection      = utf8mb4_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `v_reminder_candidates` AS select `p`.`proposal_id` AS `proposal_id`,`p`.`event_id` AS `event_id`,`p`.`company_id` AS `company_id`,`e`.`eo_id` AS `eo_id`,`e`.`name` AS `event_name`,`c`.`name` AS `company_name`,`eo`.`name` AS `eo_name`,`p`.`opened_at` AS `opened_at`,timestampdiff(DAY,`p`.`opened_at`,current_timestamp()) AS `days_in_review` from (((`proposal` `p` join `event` `e` on(`e`.`event_id` = `p`.`event_id`)) join `company` `c` on(`c`.`user_id` = `p`.`company_id`)) join `event_organizer` `eo` on(`eo`.`user_id` = `e`.`eo_id`)) where `p`.`status` = 'IN_REVIEW' and `p`.`opened_at` < current_timestamp() - interval 30 day */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
@@ -918,41 +914,3 @@ USE `sponsort_db`;
 
 -- Dump completed on 2026-12-06 21:37:54
 
--- Foto Event opsional (ditambahkan setelah ekspor ini, sama dengan database/migrations/2026-12-11_event_cover.sql)
-
-ALTER TABLE `event`
-  ADD COLUMN IF NOT EXISTS `cover_ref` VARCHAR(255) NULL COMMENT 'Foto Event opsional (assets/uploads/event-covers)' AFTER `description`;
-
-CREATE OR REPLACE VIEW `v_event_discovery` AS
-SELECT
-  e.event_id,
-  e.eo_id,
-  e.name,
-  e.start_date,
-  e.end_date,
-  e.location,
-  e.description,
-  e.cover_ref,
-  e.sponsorship_mode,
-  e.funding_target,
-  e.estimated_attendees,
-  e.sponsorship_type,
-  e.benefits,
-  e.requirements,
-  e.event_criteria,
-  e.sdg_goal,
-  e.event_status,
-  CASE WHEN e.show_contact = 1 THEN e.pic_name ELSE NULL END AS pic_name,
-  CASE WHEN e.show_contact = 1 THEN e.pic_contact ELSE NULL END AS pic_contact,
-  e.show_contact,
-  e.created_at,
-  eo.name AS eo_name,
-  ot.name AS organization_type,
-  eo.location AS eo_location,
-  eo.avatar_color AS eo_avatar_color,
-  eo.logo_ref AS eo_logo_ref,
-  u.verification_status AS eo_verification_status
-FROM `event` e
-JOIN `event_organizer` eo ON eo.user_id = e.eo_id
-JOIN `organization_type` ot ON ot.organization_type_id = eo.organization_type_id
-JOIN `user_account` u ON u.user_id = eo.user_id AND u.is_active = 1;

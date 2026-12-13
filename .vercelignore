@@ -1,0 +1,7 @@
+.git
+.vscode
+docs
+database
+includes/config.local.php
+*.zip
+README.md
