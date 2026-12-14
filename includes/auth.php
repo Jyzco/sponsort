@@ -2,21 +2,191 @@
 // Manajemen sesi aman, proteksi CSRF, form token anti-duplikasi, dan guard role.
 require_once __DIR__ . '/db.php';
 
+// Penyimpanan session terenkripsi AES-256-GCM berbasis cookie HttpOnly khusus runtime serverless Vercel.
+final class SponSortCookieSessionHandler implements SessionHandlerInterface
+{
+    private const COOKIE_NAME = 'SPONSORT_SESS';
+    private const TTL_SECONDS = 86400;
+
+    private ?string $pendingData = null;
+    private string $initialHash = '';
+    private bool $hadCookie = false;
+    private bool $destroyed = false;
+
+    private function key(): string
+    {
+        $secret = CHAT_ENC_KEY !== '' ? CHAT_ENC_KEY : (DB_PASS . '|' . DB_USER . '|sponsort-session');
+        return hash('sha256', $secret . '|session-v1', true);
+    }
+
+    private function b64uEncode(string $bin): string
+    {
+        return rtrim(strtr(base64_encode($bin), '+/', '-_'), '=');
+    }
+
+    private function b64uDecode(string $str): string|false
+    {
+        $pad = strlen($str) % 4;
+        if ($pad > 0) {
+            $str .= str_repeat('=', 4 - $pad);
+        }
+        return base64_decode(strtr($str, '-_', '+/'), true);
+    }
+
+    private function encryptPayload(string $sessionData): string
+    {
+        $payload = json_encode(['exp' => time() + self::TTL_SECONDS, 'd' => $sessionData], JSON_UNESCAPED_UNICODE);
+        if ($payload === false || !extension_loaded('openssl')) {
+            return '';
+        }
+        $iv = random_bytes(12);
+        $tag = '';
+        $cipher = openssl_encrypt($payload, 'aes-256-gcm', $this->key(), OPENSSL_RAW_DATA, $iv, $tag, 'sponsort-sess-v1');
+        if ($cipher === false || $tag === '') {
+            return '';
+        }
+        return $this->b64uEncode($iv . $tag . $cipher);
+    }
+
+    private function decryptPayload(string $cookieVal): ?string
+    {
+        if ($cookieVal === '' || !extension_loaded('openssl')) {
+            return null;
+        }
+        $raw = $this->b64uDecode($cookieVal);
+        if ($raw === false || strlen($raw) < 28) {
+            return null;
+        }
+        $iv = substr($raw, 0, 12);
+        $tag = substr($raw, 12, 16);
+        $cipher = substr($raw, 28);
+        $json = openssl_decrypt($cipher, 'aes-256-gcm', $this->key(), OPENSSL_RAW_DATA, $iv, $tag, 'sponsort-sess-v1');
+        if ($json === false) {
+            return null;
+        }
+        $parsed = json_decode($json, true);
+        if (!is_array($parsed) || !isset($parsed['exp'], $parsed['d']) || (int)$parsed['exp'] < time()) {
+            return null;
+        }
+        return is_string($parsed['d']) ? $parsed['d'] : null;
+    }
+
+    public function open(string $path, string $name): bool
+    {
+        return true;
+    }
+
+    public function close(): bool
+    {
+        if (headers_sent()) {
+            return true;
+        }
+        $cookieOpts = [
+            'path' => '/',
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ];
+        if ($this->destroyed || ($this->pendingData === '' && $this->hadCookie)) {
+            setcookie(self::COOKIE_NAME, '', array_merge($cookieOpts, ['expires' => time() - 42000]));
+            $this->hadCookie = false;
+            return true;
+        }
+        if ($this->pendingData !== null && ($this->pendingData !== '' || $this->hadCookie) && hash('sha256', $this->pendingData) !== $this->initialHash) {
+            $enc = $this->encryptPayload($this->pendingData);
+            if ($enc !== '') {
+                setcookie(self::COOKIE_NAME, $enc, array_merge($cookieOpts, ['expires' => time() + self::TTL_SECONDS]));
+                $this->initialHash = hash('sha256', $this->pendingData);
+                $this->hadCookie = true;
+            }
+        }
+        return true;
+    }
+
+    public function read(string $id): string|false
+    {
+        $this->pendingData = null;
+        if ($this->destroyed) {
+            $this->destroyed = false;
+            $this->hadCookie = false;
+            $this->initialHash = hash('sha256', '');
+            return '';
+        }
+        $rawCookie = (string)($_COOKIE[self::COOKIE_NAME] ?? '');
+        $decoded = $this->decryptPayload($rawCookie);
+        if ($decoded === null) {
+            $this->hadCookie = $rawCookie !== '';
+            $this->initialHash = hash('sha256', '');
+            return '';
+        }
+        $this->hadCookie = true;
+        $this->initialHash = hash('sha256', $decoded);
+        return $decoded;
+    }
+
+    public function write(string $id, string $data): bool
+    {
+        $this->destroyed = false;
+        $this->pendingData = $data;
+        return true;
+    }
+
+    public function destroy(string $id): bool
+    {
+        $this->destroyed = true;
+        $this->pendingData = '';
+        unset($_COOKIE[self::COOKIE_NAME]);
+        return true;
+    }
+
+    public function gc(int $max_lifetime): int|false
+    {
+        return 0;
+    }
+}
+
 function start_secure_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
-    if (PHP_SAPI !== 'cli' && !headers_sent()) {
-        ini_set('session.use_strict_mode', '1');
-        session_set_cookie_params([
-            'lifetime' => 0,
-            'path' => '/',
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
-        session_start();
+    if (PHP_SAPI === 'cli' || headers_sent()) {
+        return;
     }
+    if (IS_VERCEL) {
+        static $handler = null;
+        static $shutdownRegistered = false;
+        if (ob_get_level() === 0) {
+            ob_start();
+        }
+        if ($handler === null) {
+            $handler = new SponSortCookieSessionHandler();
+            ini_set('session.use_cookies', '0');
+            ini_set('session.use_only_cookies', '0');
+            session_set_save_handler($handler, false);
+        }
+        if (!$shutdownRegistered) {
+            $shutdownRegistered = true;
+            register_shutdown_function(static function (): void {
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    session_write_close();
+                }
+                while (ob_get_level() > 0) {
+                    @ob_end_flush();
+                }
+            });
+        }
+        session_start();
+        return;
+    }
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
 }
 
 start_secure_session();

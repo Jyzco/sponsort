@@ -216,11 +216,137 @@ function map_upload_error_message(int $code, string $label, string $maxLabel): s
     };
 }
 
+function vercel_blob_enabled(): bool
+{
+    return IS_VERCEL && BLOB_READ_WRITE_TOKEN !== '' && function_exists('curl_init');
+}
+
+function vercel_blob_store_id(): ?string
+{
+    $parts = explode('_', BLOB_READ_WRITE_TOKEN);
+    return (count($parts) >= 4 && $parts[3] !== '') ? $parts[3] : null;
+}
+
+function vercel_blob_store_host(): ?string
+{
+    $storeId = vercel_blob_store_id();
+    return $storeId !== null ? strtolower($storeId) . '.private.blob.vercel-storage.com' : null;
+}
+
+function vercel_blob_folder_for_dir(string $dir): ?string
+{
+    $norm = str_replace('\\', '/', rtrim($dir, '/\\'));
+    return match ($norm) {
+        str_replace('\\', '/', rtrim(UPLOAD_PROPOSALS_DIR, '/\\')) => 'proposals',
+        str_replace('\\', '/', rtrim(UPLOAD_LOGOS_DIR, '/\\')) => 'logos',
+        str_replace('\\', '/', rtrim(UPLOAD_EVENT_COVERS_DIR, '/\\')) => 'event-covers',
+        default => null,
+    };
+}
+
+function vercel_blob_put(string $pathname, string $binaryData, string $contentType): bool
+{
+    if (!vercel_blob_enabled()) {
+        return false;
+    }
+    $storeId = vercel_blob_store_id();
+    if ($storeId === null) {
+        return false;
+    }
+    $url = 'https://vercel.com/api/blob/?pathname=' . rawurlencode(ltrim($pathname, '/'));
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST => 'PUT',
+        CURLOPT_POSTFIELDS => $binaryData,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_HTTPHEADER => [
+            'Authorization: Bearer ' . BLOB_READ_WRITE_TOKEN,
+            'x-api-version: 13',
+            'x-vercel-blob-store-id: ' . $storeId,
+            'x-vercel-blob-access: private',
+            'x-content-type: ' . $contentType,
+            'x-add-random-suffix: 0',
+            'x-content-length: ' . strlen($binaryData),
+            'Content-Type: ' . $contentType,
+        ],
+    ]);
+    $res = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return $res !== false && $status >= 200 && $status < 300;
+}
+
+function vercel_blob_get(string $pathname): ?array
+{
+    if (!vercel_blob_enabled()) {
+        return null;
+    }
+    $host = vercel_blob_store_host();
+    if ($host === null) {
+        return null;
+    }
+    $url = 'https://' . $host . '/' . ltrim($pathname, '/');
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_HTTPHEADER => [
+            'Authorization: Bearer ' . BLOB_READ_WRITE_TOKEN,
+        ],
+    ]);
+    $body = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $ctype = (string)(curl_getinfo($ch, CURLINFO_CONTENT_TYPE) ?: '');
+    curl_close($ch);
+    if ($body === false || $status !== 200) {
+        return null;
+    }
+    return ['body' => $body, 'content_type' => $ctype];
+}
+
+function vercel_blob_delete(string $pathname): void
+{
+    if (!vercel_blob_enabled()) {
+        return;
+    }
+    $storeId = vercel_blob_store_id();
+    $host = vercel_blob_store_host();
+    if ($storeId === null || $host === null) {
+        return;
+    }
+    $blobUrl = 'https://' . $host . '/' . ltrim($pathname, '/');
+    $payload = json_encode(['urls' => [$blobUrl]]);
+    if ($payload === false) {
+        return;
+    }
+    $ch = curl_init('https://vercel.com/api/blob/delete');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => [
+            'Authorization: Bearer ' . BLOB_READ_WRITE_TOKEN,
+            'x-api-version: 13',
+            'x-vercel-blob-store-id: ' . $storeId,
+            'Content-Type: application/json',
+        ],
+    ]);
+    curl_exec($ch);
+    curl_close($ch);
+}
+
 function delete_uploaded_file(string $dir, ?string $ref): void
 {
     $ref = basename((string)$ref);
     if ($ref === '') {
         return;
+    }
+    $folder = vercel_blob_folder_for_dir($dir);
+    if ($folder !== null && vercel_blob_enabled()) {
+        vercel_blob_delete($folder . '/' . $ref);
     }
     $path = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $ref;
     if (is_file($path)) {
@@ -231,6 +357,16 @@ function delete_uploaded_file(string $dir, ?string $ref): void
 function store_uploaded_local_file(array $file, string $targetDir, string $safeName, string $action, string $userFailMsg): string
 {
     $tmp = (string)($file['tmp_name'] ?? '');
+    if (IS_VERCEL) {
+        $folder = vercel_blob_folder_for_dir($targetDir);
+        $bytes = ($tmp !== '' && is_file($tmp)) ? @file_get_contents($tmp) : false;
+        $mime = ($tmp !== '' && is_file($tmp)) ? ((new finfo(FILEINFO_MIME_TYPE))->file($tmp) ?: 'application/octet-stream') : 'application/octet-stream';
+        if ($folder === null || $bytes === false || !vercel_blob_put($folder . '/' . $safeName, $bytes, $mime)) {
+            app_log_error('upload', $action, 'Vercel Blob upload failed');
+            throw new RuntimeException($userFailMsg);
+        }
+        return $safeName;
+    }
     if (!is_dir($targetDir) && !@mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
         app_log_error('upload', $action, 'Target upload directory could not be created');
         throw new RuntimeException($userFailMsg);
@@ -456,6 +592,9 @@ function get_flash(): ?array
 function redirect_with_flash(string $url, string $type, string $message, int $statusCode = 303): never
 {
     set_flash($type, $message);
+    if (IS_VERCEL && session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
     header('Location: ' . $url, true, $statusCode);
     exit;
 }
